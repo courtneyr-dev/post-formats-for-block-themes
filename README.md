@@ -1,7 +1,7 @@
 # Post Formats for Block Themes
 
 [![WordPress Version](https://img.shields.io/badge/WordPress-6.9%2B-blue.svg)](https://wordpress.org/plugins/post-formats-for-block-themes/)
-[![PHP Version](https://img.shields.io/badge/PHP-7.4%2B-purple.svg)](https://www.php.net/)
+[![PHP Version](https://img.shields.io/badge/PHP-8.2%2B-purple.svg)](https://www.php.net/)
 [![License](https://img.shields.io/badge/license-GPL--2.0%2B-red.svg)](https://www.gnu.org/licenses/gpl-2.0.html)
 [![GitHub Sponsors](https://img.shields.io/github/sponsors/courtneyr-dev?label=Sponsor&logo=GitHub)](https://github.com/sponsors/courtneyr-dev)
 
@@ -73,7 +73,7 @@ All integrations are optional with graceful fallbacks to WordPress core blocks.
 ## Requirements
 
 - **WordPress:** 6.9 or higher
-- **PHP:** 7.4 or higher (8.0+ recommended)
+- **PHP:** 8.2 or higher
 - **Theme:** Block theme with Full Site Editing (classic themes not supported)
 - **Browser:** Modern browser with JavaScript enabled
 

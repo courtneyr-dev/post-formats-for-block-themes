@@ -174,7 +174,7 @@ Before creating a release, ensure:
 
 ### ✅ Testing
 - [ ] Test on WordPress 6.4+
-- [ ] Test with PHP 7.4, 8.0, 8.1, 8.2
+- [ ] Test with PHP 8.2, 8.3, 8.4
 - [ ] Test with block themes
 - [ ] Test all post formats
 - [ ] Accessibility audit passed

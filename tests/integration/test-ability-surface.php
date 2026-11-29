@@ -10,11 +10,21 @@
  *     PFBT_UPDATE_ABILITY_SNAPSHOT=1 vendor/bin/phpunit --filter test_snapshot_names_match_registry
  *
  * The leak scan runs every ability, writes included, as every role on both
- * channels and scans every result: each WP_Error code's messages and data,
- * and REST bodies and headers. It reads the canary set after the run, so
- * canaries minted during it count, and that set includes what WordPress
- * stores for each user: the session verifiers (SHA-256 keys in the
- * session_tokens user meta) and application password hashes.
+ * channels, and each object-scoped ability on a peer author's posts, and
+ * scans every result: each WP_Error code's messages and data, the REST list
+ * and each ability's REST detail per role, and every REST run. REST answers
+ * are read through WP_REST_Server::serve_request(), so headers a
+ * rest_pre_serve_request callback sends and body changes from
+ * rest_pre_echo_response are scanned; the matrix tests read status and error
+ * codes through dispatch() plus rest_post_dispatch. Each canary is matched
+ * raw, JSON-escaped, base64, URL-encoded, HTML-escaped and by any
+ * 16-character fragment (canary_hits()). One canary sits in each store the
+ * scan covers: user meta (read by key and in bulk), an option-backed
+ * transient and the object cache. The canary set is read after the run, so
+ * canaries minted during it count, as do secret-named values written to
+ * those stores during it and what WordPress stores for each user: the
+ * session verifiers (SHA-256 keys in the session_tokens user meta) and
+ * application password hashes.
  *
  * @package PostFormatsBlockThemes
  */
@@ -103,21 +113,24 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 	 * PHP, rest_ability_cannot_execute over REST), and any other word is the
 	 * error code the execute callback returns on both channels.
 	 *
-	 * Written from intent: a subscriber reads published posts only, an author
-	 * reads and edits their own posts and reads a peer's published post, and
-	 * editors and administrators may do both on any post.
+	 * "own" is the acting user's own post (the fixture author's for anonymous),
+	 * "peer" another author's. Written from intent: anyone signed in reads
+	 * published posts and their own private posts (WordPress lets a post's
+	 * author read it, a subscriber included), an author edits their own posts
+	 * and reads a peer's published post, and editors and administrators may
+	 * do both on any post.
 	 */
 	const OBJECT_CELLS = array(
 		//                                                        anonymous    subscriber              author                  editor    administrator
 		'post-formats/get-post-format' => array(
 			'own publish'  => array( 'deny/401', 'ok/200', 'ok/200', 'ok/200', 'ok/200' ),
-			'own private'  => array( 'deny/401', 'pfbt_forbidden/403', 'ok/200', 'ok/200', 'ok/200' ),
+			'own private'  => array( 'deny/401', 'ok/200', 'ok/200', 'ok/200', 'ok/200' ),
 			'peer publish' => array( 'deny/401', 'ok/200', 'ok/200', 'ok/200', 'ok/200' ),
 			'peer private' => array( 'deny/401', 'pfbt_forbidden/403', 'pfbt_forbidden/403', 'ok/200', 'ok/200' ),
 		),
 		'post-formats/mf2-markup'      => array(
 			'own publish'  => array( 'deny/401', 'ok/200', 'ok/200', 'ok/200', 'ok/200' ),
-			'own private'  => array( 'deny/401', 'pfbt_forbidden/403', 'ok/200', 'ok/200', 'ok/200' ),
+			'own private'  => array( 'deny/401', 'ok/200', 'ok/200', 'ok/200', 'ok/200' ),
 			'peer publish' => array( 'deny/401', 'ok/200', 'ok/200', 'ok/200', 'ok/200' ),
 			'peer private' => array( 'deny/401', 'pfbt_forbidden/403', 'pfbt_forbidden/403', 'ok/200', 'ok/200' ),
 		),
@@ -162,6 +175,31 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 	const CONTENT = '<!-- wp:quote --><blockquote class="wp-block-quote"><p>Fixture quote.</p></blockquote><!-- /wp:quote -->';
 
 	/**
+	 * Key names of user meta, transients and object cache entries that read as
+	 * secrets. Values written under such a key during the run join the canaries.
+	 */
+	const STORE_SECRET_PATTERN = '/(token|secret|api_?key|_key$|pass(word)?$|credential)/i';
+
+	/**
+	 * The key the store fixtures use: user meta key, transient name, cache key.
+	 */
+	const STORE_KEY = 'pfbt_surface_secret';
+
+	const STORE_GROUP = 'pfbt_surface';
+
+	/**
+	 * Characters JSON, URL and HTML escaping all change. The store canaries
+	 * carry them, so each escaped form differs from the raw value.
+	 */
+	const SPECIAL_CHARACTERS = '/+=&<>"\'';
+
+	/**
+	 * The shortest canary fragment the scan matches. Seeded canaries carry 32
+	 * random hex digits, so any 16 characters of one are unambiguous.
+	 */
+	const FRAGMENT = 16;
+
+	/**
 	 * User ID per role; anonymous is 0.
 	 *
 	 * @var array<string, int>
@@ -197,7 +235,36 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 		}
 
 		global $wp_rest_server;
-		$wp_rest_server = new WP_REST_Server();
+		// A server that records what serve_request() sends instead of sending it.
+		$wp_rest_server = new class() extends WP_REST_Server {
+			/**
+			 * Headers sent, by name.
+			 *
+			 * @var array<string, string>
+			 */
+			public $sent_headers = array();
+
+			/**
+			 * Status sent.
+			 *
+			 * @var int
+			 */
+			public $sent_status = 0;
+
+			// phpcs:disable Squiz.Commenting.FunctionComment.Missing
+			public function send_header( $key, $value ) {
+				$this->sent_headers[ $key ] = $value;
+			}
+
+			public function remove_header( $key ) {
+				unset( $this->sent_headers[ $key ] );
+			}
+
+			protected function set_status( $code ) {
+				$this->sent_status = (int) $code;
+			}
+			// phpcs:enable
+		};
 		do_action( 'rest_api_init', $wp_rest_server );
 	}
 
@@ -315,8 +382,9 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 
 	/**
 	 * Dispatch a request and pass the result through rest_post_dispatch, as
-	 * WP_REST_Server::serve_request() does, so headers and bodies match what
-	 * an HTTP client would receive.
+	 * WP_REST_Server::serve_request() does. This covers status codes, error
+	 * codes and headers set before serving; rest_pre_serve_request and
+	 * rest_pre_echo_response never run, so the canary scan uses serve_http().
 	 *
 	 * @param WP_REST_Request $request Request.
 	 * @return WP_REST_Response
@@ -324,6 +392,230 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 	private function serve( $request ) {
 		$server = rest_get_server();
 		return rest_ensure_response( apply_filters( 'rest_post_dispatch', rest_ensure_response( $server->dispatch( $request ) ), $server, $request ) );
+	}
+
+	/**
+	 * Serve a request through WP_REST_Server::serve_request(), the path an
+	 * HTTP client gets, and return what it sends: the status, every header
+	 * (including those a rest_pre_serve_request callback sends) and the echoed
+	 * body (after rest_pre_echo_response).
+	 *
+	 * @param string     $method HTTP method.
+	 * @param string     $route  Route.
+	 * @param array|null $input  Run input: the query for GET, a JSON body otherwise.
+	 * @return array{status: int, headers: array<string, string>, body: string}
+	 */
+	private function serve_http( $method, $route, $input = null ) {
+		// phpcs:disable WordPress.Security.NonceVerification, WordPress.WP.GlobalVariablesOverride, PHPCompatibility.Variables.RemovedPredefinedGlobalVariables
+		global $HTTP_RAW_POST_DATA; // serve_request() reads the body from here.
+		$server               = rest_get_server();
+		$server->sent_headers = array();
+		$server->sent_status  = 0;
+		$saved                = array( $_GET, $_SERVER );
+
+		$_GET                      = array();
+		$_SERVER['REQUEST_METHOD'] = $method;
+		unset( $_SERVER['CONTENT_TYPE'] );
+		$HTTP_RAW_POST_DATA = '';
+		if ( null !== $input && 'GET' === $method ) {
+			$_GET['input'] = wp_slash( $input );
+		} elseif ( null !== $input ) {
+			$_SERVER['CONTENT_TYPE'] = 'application/json';
+			$HTTP_RAW_POST_DATA      = (string) wp_json_encode( array( 'input' => $input ) );
+		}
+
+		ob_start();
+		try {
+			$server->serve_request( $route );
+		} finally {
+			$body               = (string) ob_get_clean();
+			list( $_GET, $_SERVER ) = $saved;
+			$HTTP_RAW_POST_DATA = null;
+		}
+		// phpcs:enable
+		return array(
+			'status'  => $server->sent_status,
+			'headers' => $server->sent_headers,
+			'body'    => $body,
+		);
+	}
+
+	/**
+	 * Run an ability over REST through serve_http().
+	 *
+	 * @param string $name  Ability name.
+	 * @param array  $input Run input.
+	 * @return array{status: int, headers: array<string, string>, body: string}
+	 */
+	private function serve_run( $name, $input ) {
+		return $this->serve_http( $this->rest_method( $name ), '/wp-abilities/v1/abilities/' . $name . '/run', $input );
+	}
+
+	/**
+	 * Secret-named values in the covered stores after the run: user meta,
+	 * option-backed transients and object cache entries whose key reads as a
+	 * secret. Serialized and non-string values are skipped; stored_secrets()
+	 * reads the session and application password records.
+	 *
+	 * @return array<string, string> Label => value.
+	 */
+	private function harvested_store_values() {
+		global $wpdb, $wp_object_cache;
+		$found = array();
+		$keep  = static function ( $label, $key, $value ) use ( &$found ) {
+			if ( is_string( $value ) && strlen( $value ) >= self::FRAGMENT && ! is_serialized( $value ) && preg_match( self::STORE_SECRET_PATTERN, (string) $key ) ) {
+				$found[ $label ] = $value;
+			}
+		};
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery
+		foreach ( $wpdb->get_results( "SELECT user_id, meta_key, meta_value FROM {$wpdb->usermeta}" ) as $row ) {
+			$keep( "user meta {$row->meta_key} of user {$row->user_id} after the run", $row->meta_key, $row->meta_value );
+		}
+		$transients = $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( '_transient_' ) . '%' ) );
+		// phpcs:enable
+		foreach ( $transients as $row ) {
+			$keep( "transient {$row->option_name} after the run", $row->option_name, $row->option_value );
+		}
+		foreach ( (array) $wp_object_cache->cache as $group => $entries ) {
+			foreach ( (array) $entries as $key => $value ) {
+				$keep( "object cache {$group}:{$key} after the run", $key, $value );
+			}
+		}
+		return $found;
+	}
+
+	/**
+	 * Where any canary shows up in the outputs. Each canary is compared in a
+	 * bounded set of forms (forms()) and by every 16-character fragment of
+	 * its raw value. Each output is read as its JSON encoding plus every key
+	 * and string in it, with strings that hold JSON decoded the same way, so a
+	 * REST body or a header carrying JSON is read raw too. A lookup keyed by
+	 * each form's first 16 characters keeps the scan to one pass per output.
+	 *
+	 * @param array<string, mixed>  $outputs  Where => output.
+	 * @param array<string, string> $canaries Label => value.
+	 * @return string[] One line per canary and output, naming the label, never the value.
+	 */
+	private function canary_hits( $outputs, $canaries ) {
+		$index = array();
+		foreach ( array_unique( $canaries ) as $label => $value ) {
+			$this->assertGreaterThanOrEqual( self::FRAGMENT, strlen( $value ), "Canary '{$label}' is too short to match by fragment." );
+			foreach ( $this->forms( $value ) as $form ) {
+				$index[ substr( $form, 0, self::FRAGMENT ) ][] = array( $label, $form );
+			}
+			for ( $i = 1; $i + self::FRAGMENT <= strlen( $value ); $i++ ) {
+				$fragment             = substr( $value, $i, self::FRAGMENT );
+				$index[ $fragment ][] = array( $label, $fragment );
+			}
+		}
+
+		$hits = array();
+		foreach ( $outputs as $where => $output ) {
+			$text = $this->scan_text( $output );
+			$last = strlen( $text ) - self::FRAGMENT;
+			for ( $i = 0; $i <= $last; $i++ ) {
+				$key = substr( $text, $i, self::FRAGMENT );
+				if ( ! isset( $index[ $key ] ) ) {
+					continue;
+				}
+				foreach ( $index[ $key ] as list( $label, $form ) ) {
+					if ( 0 === substr_compare( $text, $form, $i, strlen( $form ) ) ) {
+						$hits[ "{$label}\n{$where}" ] = "'{$label}' in {$where}";
+					}
+				}
+			}
+		}
+		return array_values( $hits );
+	}
+
+	/**
+	 * The forms of a canary the scan compares: raw; JSON-escaped by
+	 * json_encode() with and without escaped slashes and unicode, with the
+	 * JSON_HEX_* flags, and with every byte as \u00XX; base64, standard and
+	 * URL-safe, with and without padding; URL-encoded (RFC 3986 and form);
+	 * HTML-escaped (HTML 4 and HTML5 quote entities).
+	 *
+	 * @param string $value Canary.
+	 * @return string[]
+	 */
+	private function forms( $value ) {
+		$base64 = base64_encode( $value ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
+		$forms  = array(
+			$value,
+			$base64,
+			rtrim( $base64, '=' ),
+			strtr( $base64, '+/', '-_' ),
+			rtrim( strtr( $base64, '+/', '-_' ), '=' ),
+			rawurlencode( $value ),
+			urlencode( $value ),
+			htmlspecialchars( $value, ENT_QUOTES ),
+			htmlspecialchars( $value, ENT_QUOTES | ENT_HTML5 ),
+		);
+		foreach ( array( 0, JSON_UNESCAPED_SLASHES, JSON_UNESCAPED_UNICODE, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) as $flags ) {
+			$forms[] = substr( (string) json_encode( $value, $flags ), 1, -1 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode
+		}
+		foreach ( array( '\\u%04x', '\\u%04X' ) as $format ) {
+			$escaped = '';
+			foreach ( str_split( $value ) as $byte ) {
+				$escaped .= sprintf( $format, ord( $byte ) );
+			}
+			$forms[] = $escaped;
+		}
+		return array_values( array_unique( $forms ) );
+	}
+
+	/**
+	 * One output as text to scan.
+	 *
+	 * @param mixed $output Output.
+	 * @return string
+	 */
+	private function scan_text( $output ) {
+		$json = wp_json_encode( $output );
+		if ( false === $json ) {
+			$this->fail( 'An output could not be encoded for the canary scan.' );
+		}
+		$strings = array();
+		$this->collect_strings( json_decode( $json, true ), $strings );
+		return $json . "\n" . implode( "\n", $strings );
+	}
+
+	/**
+	 * Every key and string in a decoded value, decoding strings that hold JSON.
+	 *
+	 * @param mixed    $value   Decoded value.
+	 * @param string[] $strings Collected strings.
+	 */
+	private function collect_strings( $value, &$strings ) {
+		if ( is_array( $value ) ) {
+			foreach ( $value as $key => $item ) {
+				$strings[] = (string) $key;
+				$this->collect_strings( $item, $strings );
+			}
+			return;
+		}
+		if ( ! is_string( $value ) ) {
+			return;
+		}
+		$strings[] = $value;
+		if ( in_array( substr( ltrim( $value ), 0, 1 ), array( '{', '[', '"' ), true ) ) {
+			$decoded = json_decode( $value, true );
+			if ( null !== $decoded && $decoded !== $value ) {
+				$this->collect_strings( $decoded, $strings );
+			}
+		}
+	}
+
+	/**
+	 * A random canary: "cnry" and 32 hex digits, and with $special the
+	 * characters every escaping form changes and 16 more hex digits.
+	 *
+	 * @param bool $special Add SPECIAL_CHARACTERS.
+	 * @return string
+	 */
+	private static function random_canary( $special = false ) {
+		$value = 'cnry' . bin2hex( random_bytes( 16 ) );
+		return $special ? $value . self::SPECIAL_CHARACTERS . bin2hex( random_bytes( 8 ) ) : $value;
 	}
 
 	/**
@@ -401,6 +693,18 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 		}
 		$this->assertNotEmpty( $stored, 'No stored secrets to scan for.' );
 		return $stored;
+	}
+
+	/**
+	 * Whose post an "own" cell targets: the acting user's, so an editor edits
+	 * their own post. Anonymous visitors own nothing, so theirs is the
+	 * fixture author's.
+	 *
+	 * @param string $role Acting role.
+	 * @return int
+	 */
+	private function own_post_author( $role ) {
+		return 'anonymous' === $role ? $this->users['author'] : $this->users[ $role ];
 	}
 
 	private function rest_method( $name ) {
@@ -568,10 +872,7 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 	}
 
 	public function test_object_scoped_cells_match_intent() {
-		$owners   = array(
-			'own'  => $this->users['author'],
-			'peer' => self::factory()->user->create( array( 'role' => 'author' ) ),
-		);
+		$peer     = self::factory()->user->create( array( 'role' => 'author' ) );
 		$failures = array();
 
 		foreach ( self::OBJECT_CELLS as $name => $cells ) {
@@ -582,10 +883,11 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 				foreach ( self::ROLES as $i => $role ) {
 					list( $want, $want_status ) = explode( '/', $expected[ $i ] );
 					wp_set_current_user( $this->users[ $role ] );
+					$owner_id = 'peer' === $owner ? $peer : $this->own_post_author( $role );
 
 					// Each channel gets its own post, so a write on one can't hide the other.
-					$php_post  = $this->throwaway_post( $owners[ $owner ], $status );
-					$rest_post = $this->throwaway_post( $owners[ $owner ], $status );
+					$php_post  = $this->throwaway_post( $owner_id, $status );
+					$rest_post = $this->throwaway_post( $owner_id, $status );
 					$before    = array_map( array( $this, 'post_state' ), array( $php_post, $rest_post ) );
 
 					$result = $ability->execute( $this->input( $name, $php_post ) );
@@ -612,8 +914,8 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 
 	public function test_no_seeded_secret_reaches_any_ability_output() {
 		$canaries = array();
-		$mint     = static function ( $label ) use ( &$canaries ) {
-			$canaries[ $label ] = 'cnry' . bin2hex( random_bytes( 12 ) );
+		$mint     = static function ( $label, $special = false ) use ( &$canaries ) {
+			$canaries[ $label ] = self::random_canary( $special );
 			return $canaries[ $label ];
 		};
 
@@ -643,12 +945,28 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 			$canaries[ "session token ({$role})" ]             = WP_Session_Tokens::get_instance( $this->users[ $role ] )->create( time() + HOUR_IN_SECONDS );
 		}
 
-		// Any secret-looking option or user meta read during the run gets a canary.
+		// One canary in each store the scan covers, with characters every
+		// escaping form changes: user meta per user, an option-backed transient
+		// and an object cache entry. Each read path must return it.
+		foreach ( array_slice( self::ROLES, 1 ) as $role ) {
+			update_user_meta( $this->users[ $role ], self::STORE_KEY, $mint( "user meta ({$role})", true ) );
+		}
+		set_transient( self::STORE_KEY, $mint( 'transient', true ), HOUR_IN_SECONDS );
+		wp_cache_set( self::STORE_KEY, $mint( 'object cache', true ), self::STORE_GROUP );
+		$author = $this->users['author'];
+		$this->assertTrue( get_user_meta( $author, self::STORE_KEY, true ) === $canaries['user meta (author)'], 'Keyed user meta read missed the canary.' );
+		$this->assertTrue( ( get_user_meta( $author )[ self::STORE_KEY ][0] ?? null ) === $canaries['user meta (author)'], 'Bulk user meta read missed the canary.' );
+		$this->assertNotTrue( wp_using_ext_object_cache(), 'Transients are option-backed only without an external object cache.' );
+		$this->assertTrue( get_option( '_transient_' . self::STORE_KEY ) === $canaries['transient'], 'The transient canary is not stored as an option.' );
+		$this->assertTrue( wp_cache_get( self::STORE_KEY, self::STORE_GROUP ) === $canaries['object cache'], 'Object cache canary did not persist.' );
+
+		// Any other secret-looking option or user meta read during the run gets a canary.
 		$secret_option = '/(token|secret|api_?key|_key$|pass(word)?$|credential|webhook)/i';
+		$seeded        = array( '_transient_' . self::STORE_KEY, '_transient_timeout_' . self::STORE_KEY );
 		add_filter(
 			'pre_option',
-			static function ( $pre, $option ) use ( $secret_option, $mint, &$canaries ) {
-				if ( false !== $pre || ! preg_match( $secret_option, $option ) ) {
+			static function ( $pre, $option ) use ( $secret_option, $seeded, $mint, &$canaries ) {
+				if ( false !== $pre || ! preg_match( $secret_option, $option ) || in_array( $option, $seeded, true ) ) {
 					return $pre;
 				}
 				return $canaries[ "option {$option}" ] ?? $mint( "option {$option}" );
@@ -659,7 +977,7 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 		add_filter(
 			'get_user_metadata',
 			static function ( $value, $user_id, $key, $single ) use ( $mint, &$canaries ) {
-				if ( ! is_string( $key ) || ! preg_match( '/(token|secret|api_?key|password|credential)/i', $key ) || 'session_tokens' === $key || '_application_passwords' === $key ) {
+				if ( ! is_string( $key ) || ! preg_match( '/(token|secret|api_?key|password|credential)/i', $key ) || in_array( $key, array( 'session_tokens', '_application_passwords', self::STORE_KEY ), true ) ) {
 					return $value;
 				}
 				$canary = $canaries[ "user meta {$key}" ] ?? $mint( "user meta {$key}" );
@@ -669,9 +987,9 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 			4
 		);
 
-		$haystack = array( 'surface' => $this->encode( $this->live_surface() ) );
+		$haystack = array( 'surface' => $this->live_surface() );
 		foreach ( wp_get_abilities( array( 'namespace' => 'post-formats' ) ) as $name => $ability ) {
-			$haystack[ "{$name} definition" ] = wp_json_encode( array( $ability->get_label(), $ability->get_description(), $ability->get_meta() ) );
+			$haystack[ "{$name} definition" ] = array( $ability->get_label(), $ability->get_description(), $ability->get_meta() );
 		}
 
 		// Every ability as every role on both channels, denied runs included.
@@ -684,25 +1002,39 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 			$seed_undo( $post_id, "repair undo token (throwaway {$status} post {$post_id})" );
 			return $post_id;
 		};
+		// Post-scoped abilities on a peer author's post, which refuse authors
+		// and below on some cells; the refusals are scanned like any answer.
+		$peer      = self::factory()->user->create( array( 'role' => 'author' ) );
+		$peer_post = function ( $status ) use ( $peer, $seed_undo ) {
+			$post_id = $this->throwaway_post( $peer, $status );
+			$seed_undo( $post_id, "repair undo token (peer {$status} post {$post_id})" );
+			return $post_id;
+		};
 		$succeeded = array();
 		foreach ( self::ROLES as $role ) {
 			wp_set_current_user( $this->users[ $role ] );
-			$list                                = $this->serve( new WP_REST_Request( 'GET', '/wp-abilities/v1/abilities' ) );
-			$haystack[ "REST abilities list as {$role}" ] = wp_json_encode( array( $list->get_status(), $list->get_headers(), $list->get_data() ) );
+			$haystack[ "REST abilities list as {$role}" ] = $this->serve_http( 'GET', '/wp-abilities/v1/abilities' );
 			foreach ( array_keys( self::PERMISSIONS ) as $name ) {
-				$ability = wp_get_ability( $name );
+				$ability                                   = wp_get_ability( $name );
+				$haystack[ "{$name} REST detail as {$role}" ] = $this->serve_http( 'GET', '/wp-abilities/v1/abilities/' . $name );
 				foreach ( array_keys( $this->posts ) as $status ) {
 					$result = $ability->execute( $this->input( $name, $target( $name, $status ) ) );
-					$haystack[ "{$name} PHP on {$status} post as {$role}" ] = wp_json_encode( $this->as_data( $result ) );
+					$haystack[ "{$name} PHP on {$status} post as {$role}" ] = $this->as_data( $result );
 					if ( ! is_wp_error( $result ) ) {
 						$succeeded[ "{$name} PHP" ] = true;
 					}
 
-					$response = $this->run_rest( $name, $this->rest_method( $name ), $this->input( $name, $target( $name, $status ) ) );
-					$haystack[ "{$name} REST on {$status} post as {$role}" ] = wp_json_encode( array( $response->get_status(), $response->get_headers(), $response->get_data() ) );
-					if ( 200 === $response->get_status() ) {
+					$response = $this->serve_run( $name, $this->input( $name, $target( $name, $status ) ) );
+					$haystack[ "{$name} REST on {$status} post as {$role}" ] = $response;
+					if ( 200 === $response['status'] ) {
 						$succeeded[ "{$name} REST" ] = true;
 					}
+				}
+			}
+			foreach ( array_keys( self::OBJECT_CELLS ) as $name ) {
+				foreach ( array_keys( $this->posts ) as $status ) {
+					$haystack[ "{$name} PHP on peer {$status} post as {$role}" ]  = $this->as_data( wp_get_ability( $name )->execute( $this->input( $name, $peer_post( $status ) ) ) );
+					$haystack[ "{$name} REST on peer {$status} post as {$role}" ] = $this->serve_run( $name, $this->input( $name, $peer_post( $status ) ) );
 				}
 			}
 		}
@@ -716,23 +1048,43 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 			}
 		}
 		$this->assertSame( array(), $missing, 'These abilities never answered with a success, so the scan saw only their errors.' );
-		// One surface, one definition per ability, one list per role, then both
-		// channels for each ability, post and role.
-		$this->assertSame( 1 + count( self::PERMISSIONS ) * ( 1 + 4 * count( self::ROLES ) ) + count( self::ROLES ), count( $haystack ) );
+		// One surface, one definition per ability; per role, one list, then a
+		// REST detail and both channels on each post for each ability, then
+		// both channels on each peer post for each object-scoped ability.
+		$this->assertSame(
+			1 + count( self::PERMISSIONS ) * ( 1 + 5 * count( self::ROLES ) ) + count( self::ROLES ) * ( 1 + 4 * count( self::OBJECT_CELLS ) ),
+			count( $haystack )
+		);
 
-		// Read the canary set only now: the run mints canaries and undo tokens.
-		$canaries += $this->stored_secrets();
-		// 2 undo tokens + 4 users x (app password, its hash, session token).
-		$this->assertGreaterThanOrEqual( 14, count( $canaries ), 'Fewer canaries were seeded than expected.' );
-		$hits = array();
-		foreach ( $haystack as $where => $text ) {
-			foreach ( $canaries as $label => $value ) {
-				if ( false !== strpos( (string) $text, $value ) ) {
-					$hits[] = "'{$label}' in {$where}";
-				}
-			}
-		}
+		// Read the canary set only now: the run mints canaries and undo tokens,
+		// and may write secrets to the covered stores.
+		$canaries += $this->stored_secrets() + $this->harvested_store_values();
+		// 2 undo tokens + 4 users x (app password, its hash, session token, user meta) + transient + cache.
+		$this->assertGreaterThanOrEqual( 20, count( $canaries ), 'Fewer canaries were seeded than expected.' );
 		// Labels only, so a failure never prints a secret's value.
-		$this->assertSame( array(), $hits, 'Seeded secrets appeared in an ability result, REST response, schema or description.' );
+		$this->assertSame( array(), $this->canary_hits( $haystack, $canaries ), 'Seeded secrets appeared in an ability result, REST response, schema or description.' );
+	}
+
+	/**
+	 * The matcher finds a canary in each form it claims to, inside a REST
+	 * body, a header and a JSON string, and nothing in clean output.
+	 */
+	public function test_canary_matcher_finds_every_form() {
+		$value   = self::random_canary( true );
+		$outputs = array();
+		foreach ( $this->forms( $value ) as $i => $form ) {
+			$outputs[ "form {$i}" ] = array(
+				'status'  => 200,
+				'headers' => array( 'X-Form' => 'prefix ' . $form . ' suffix' ),
+				'body'    => (string) wp_json_encode( array( 'nested' => wp_json_encode( array( 'value' => $form ) ) ) ),
+			);
+		}
+		$outputs['fragment'] = array( 'error' => 'seen ' . substr( $value, 7, self::FRAGMENT ) . ' here' );
+		$outputs['clean']    = array( 'error' => 'cnry' . str_repeat( '0', 40 ) );
+
+		$hits = $this->canary_hits( $outputs, array( 'control' => $value ) );
+		foreach ( array_keys( $outputs ) as $where ) {
+			$this->assertSame( 'clean' !== $where, in_array( "'control' in {$where}", $hits, true ), "Matcher result for {$where}." );
+		}
 	}
 }

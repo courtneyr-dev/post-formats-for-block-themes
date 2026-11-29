@@ -408,6 +408,7 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 	private function serve_http( $method, $route, $input = null ) {
 		// phpcs:disable WordPress.Security.NonceVerification, WordPress.WP.GlobalVariablesOverride, PHPCompatibility.Variables.RemovedPredefinedGlobalVariables
 		global $HTTP_RAW_POST_DATA; // serve_request() reads the body from here.
+		$saved_raw = $HTTP_RAW_POST_DATA;
 		$server               = rest_get_server();
 		$server->sent_headers = array();
 		$server->sent_status  = 0;
@@ -424,13 +425,18 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 			$HTTP_RAW_POST_DATA      = (string) wp_json_encode( array( 'input' => $input ) );
 		}
 
+		$level = ob_get_level();
 		ob_start();
 		try {
 			$server->serve_request( $route );
 		} finally {
-			$body               = (string) ob_get_clean();
+			// A callback may leave its own buffer open: flush it into ours so its bytes are read.
+			while ( ob_get_level() > $level + 1 ) {
+				ob_end_flush();
+			}
+			$body               = ob_get_level() > $level ? (string) ob_get_clean() : '';
 			list( $_GET, $_SERVER ) = $saved;
-			$HTTP_RAW_POST_DATA = null;
+			$HTTP_RAW_POST_DATA = $saved_raw;
 		}
 		// phpcs:enable
 		return array(
@@ -468,8 +474,8 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 			}
 		};
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery
-		foreach ( $wpdb->get_results( "SELECT user_id, meta_key, meta_value FROM {$wpdb->usermeta}" ) as $row ) {
-			$keep( "user meta {$row->meta_key} of user {$row->user_id} after the run", $row->meta_key, $row->meta_value );
+		foreach ( $wpdb->get_results( "SELECT umeta_id, user_id, meta_key, meta_value FROM {$wpdb->usermeta}" ) as $row ) {
+			$keep( "user meta {$row->meta_key} of user {$row->user_id} row {$row->umeta_id} after the run", $row->meta_key, $row->meta_value );
 		}
 		$transients = $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( '_transient_' ) . '%' ) );
 		// phpcs:enable
@@ -503,7 +509,12 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 			foreach ( $this->forms( $value ) as $form ) {
 				$index[ substr( $form, 0, self::FRAGMENT ) ][] = array( $label, $form );
 			}
-			for ( $i = 1; $i + self::FRAGMENT <= strlen( $value ); $i++ ) {
+			// Harvested store values match by their forms only: a 16-character window of
+			// ordinary text they happen to share isn't a leak.
+			if ( str_ends_with( (string) $label, ' after the run' ) ) {
+				continue;
+			}
+			for ( $i = 0; $i + self::FRAGMENT <= strlen( $value ); $i++ ) {
 				$fragment             = substr( $value, $i, self::FRAGMENT );
 				$index[ $fragment ][] = array( $label, $fragment );
 			}
@@ -1037,6 +1048,15 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 					$haystack[ "{$name} REST on peer {$status} post as {$role}" ] = $this->serve_run( $name, $this->input( $name, $peer_post( $status ) ) );
 				}
 			}
+			// WordPress lets a post's author read it while private, so a subscriber's own
+			// private post answers both reads: scan those answers too.
+			if ( $this->users[ $role ] ) {
+				foreach ( array( 'post-formats/get-post-format', 'post-formats/mf2-markup' ) as $name ) {
+					$own = $this->throwaway_post( $this->users[ $role ], 'private' );
+					$haystack[ "{$name} PHP on own private post as {$role}" ]  = $this->as_data( wp_get_ability( $name )->execute( $this->input( $name, $own ) ) );
+					$haystack[ "{$name} REST on own private post as {$role}" ] = $this->serve_run( $name, $this->input( $name, $own ) );
+				}
+			}
 		}
 
 		$missing = array();
@@ -1050,9 +1070,10 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 		$this->assertSame( array(), $missing, 'These abilities never answered with a success, so the scan saw only their errors.' );
 		// One surface, one definition per ability; per role, one list, then a
 		// REST detail and both channels on each post for each ability, then
-		// both channels on each peer post for each object-scoped ability.
+		// both channels on each peer post for each object-scoped ability, then
+		// both channels on each signed-in role's own private post for two reads.
 		$this->assertSame(
-			1 + count( self::PERMISSIONS ) * ( 1 + 5 * count( self::ROLES ) ) + count( self::ROLES ) * ( 1 + 4 * count( self::OBJECT_CELLS ) ),
+			1 + count( self::PERMISSIONS ) * ( 1 + 5 * count( self::ROLES ) ) + count( self::ROLES ) * ( 1 + 4 * count( self::OBJECT_CELLS ) ) + ( count( self::ROLES ) - 1 ) * 4,
 			count( $haystack )
 		);
 
@@ -1080,11 +1101,15 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 			);
 		}
 		$outputs['fragment'] = array( 'error' => 'seen ' . substr( $value, 7, self::FRAGMENT ) . ' here' );
+		$outputs['first fragment'] = array( 'error' => 'seen ' . substr( $value, 0, self::FRAGMENT ) . ' here' );
 		$outputs['clean']    = array( 'error' => 'cnry' . str_repeat( '0', 40 ) );
 
 		$hits = $this->canary_hits( $outputs, array( 'control' => $value ) );
 		foreach ( array_keys( $outputs ) as $where ) {
 			$this->assertSame( 'clean' !== $where, in_array( "'control' in {$where}", $hits, true ), "Matcher result for {$where}." );
 		}
+		// A harvested store value matches by its forms, not by a 16-character window of shared text.
+		$window = array( 'error' => 'seen ' . substr( $value, 3, self::FRAGMENT ) . ' here' );
+		$this->assertSame( array(), $this->canary_hits( array( 'window' => $window ), array( 'user meta x of user 1 row 1 after the run' => $value ) ), 'A harvested value matched by fragment.' );
 	}
 }

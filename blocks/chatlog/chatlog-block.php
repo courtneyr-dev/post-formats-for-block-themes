@@ -5,7 +5,7 @@
  * Description:       Display beautiful, accessible chat transcripts from Slack, Discord, Microsoft Teams, Telegram, WhatsApp, and Signal with threaded conversations and multiple visual styles.
  * Version:           1.0.0
  * Requires at least: 6.4
- * Requires PHP:      7.4
+ * Requires PHP:      8.2
  * Author:            Courtney Robertson
  * License:           GPLv2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html

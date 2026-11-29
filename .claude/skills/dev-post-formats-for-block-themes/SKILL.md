@@ -13,7 +13,7 @@ npm ci                # or npm install — JS toolchain, Playwright, wp-scripts
 npx wp-env start      # spins up WordPress at localhost:8888 (only needed for e2e/a11y tests or manual QA)
 ```
 
-The plugin itself supports PHP 7.4+ for end users (see `CLAUDE.md` Min PHP). That's separate from the composer dev toolchain requirement below — don't conflate the two.
+The plugin itself supports PHP 8.2+ for end users (see `CLAUDE.md` Min PHP). That's separate from the composer dev toolchain requirement below — don't conflate the two.
 
 ## Build / test / lint commands
 

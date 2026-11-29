@@ -5,7 +5,7 @@
  * Description: Modernizes WordPress post formats for block themes with format-specific patterns, auto-detection, and enhanced editor experience.
  * Version: 1.1.12
  * Requires at least: 6.9
- * Requires PHP: 7.4
+ * Requires PHP: 8.2
  * Author: Courtney Robertson
  * Author URI: https://profiles.wordpress.org/courane01/
  * License: GPL v2 or later

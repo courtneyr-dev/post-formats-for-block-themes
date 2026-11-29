@@ -5,7 +5,7 @@
 - **Slug:** post-formats-for-block-themes
 - **Text Domain:** post-formats-for-block-themes
 - **Prefix:** `pfbt_`
-- **Min WP:** 6.9 | **Min PHP:** 7.4
+- **Min WP:** 6.9 | **Min PHP:** 8.2
 - **Repo:** https://github.com/courtneyr-dev/post-formats-for-block-themes
 
 ## What It Does

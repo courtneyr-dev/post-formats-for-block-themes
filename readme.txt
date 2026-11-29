@@ -4,7 +4,7 @@ Donate link: https://github.com/sponsors/courtneyr-dev
 Tags: post-formats, block-theme, patterns, block-editor, chat-log
 Requires at least: 6.9
 Tested up to: 7.1
-Requires PHP: 7.4
+Requires PHP: 8.2
 Stable tag: 1.1.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -213,7 +213,7 @@ Full user documentation — installation, settings, common tasks, troubleshootin
 = Minimum Requirements =
 
 * WordPress 6.9 or higher
-* PHP 7.4 or higher
+* PHP 8.2 or higher
 * A block theme (Classic themes not supported)
 * JavaScript enabled in browser
 

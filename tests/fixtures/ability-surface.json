@@ -1,0 +1,874 @@
+{
+    "post-formats/analyze-content": {
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string",
+                    "description": "The post content to analyze."
+                },
+                "title": {
+                    "type": "string",
+                    "description": "Optional post title.",
+                    "default": ""
+                }
+            },
+            "required": [
+                "content"
+            ]
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "suggested_format": {
+                    "type": "string",
+                    "description": "The recommended format."
+                },
+                "confidence": {
+                    "type": "integer",
+                    "description": "Confidence level 0-100."
+                },
+                "signals": {
+                    "type": "object",
+                    "description": "All detected content signals."
+                },
+                "scores": {
+                    "type": "object",
+                    "description": "Score for each format."
+                }
+            }
+        },
+        "readonly": null,
+        "show_in_rest": false,
+        "mcp_public": true,
+        "mcp_type": null
+    },
+    "post-formats/detect-format": {
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "post_id": {
+                    "type": "integer",
+                    "description": "Post ID to detect format for. Takes priority over content."
+                },
+                "content": {
+                    "type": "string",
+                    "description": "Raw post content (HTML or block markup) to analyze."
+                }
+            }
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "format": {
+                    "type": "string",
+                    "description": "Detected format slug."
+                },
+                "confidence": {
+                    "type": "number",
+                    "description": "Detection confidence from 0.0 to 1.0."
+                }
+            }
+        },
+        "readonly": true,
+        "show_in_rest": true,
+        "mcp_public": true,
+        "mcp_type": "tool"
+    },
+    "post-formats/get-format-signals": {
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "format": {
+                    "type": "string",
+                    "description": "Optional specific format to get signals for.",
+                    "enum": [
+                        "standard",
+                        "aside",
+                        "chat",
+                        "gallery",
+                        "link",
+                        "image",
+                        "quote",
+                        "status",
+                        "video",
+                        "audio"
+                    ]
+                }
+            }
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "signals": {
+                    "type": "object",
+                    "description": "Signal weights for format detection."
+                }
+            }
+        },
+        "readonly": null,
+        "show_in_rest": false,
+        "mcp_public": true,
+        "mcp_type": null
+    },
+    "post-formats/get-format-stats": {
+        "input_schema": {
+            "type": "object",
+            "properties": {}
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "formats": {
+                    "type": "object",
+                    "description": "Map of format slug to post count.",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "readonly": true,
+        "show_in_rest": true,
+        "mcp_public": true,
+        "mcp_type": "resource"
+    },
+    "post-formats/get-format-template": {
+        "input_schema": {
+            "type": "object",
+            "required": [
+                "format"
+            ],
+            "properties": {
+                "format": {
+                    "type": "string",
+                    "enum": [
+                        "standard",
+                        "aside",
+                        "audio",
+                        "chat",
+                        "gallery",
+                        "image",
+                        "link",
+                        "quote",
+                        "status",
+                        "video"
+                    ],
+                    "description": "The post format slug."
+                },
+                "include_content": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Include the pattern block content."
+                }
+            }
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "format": {
+                    "type": "string"
+                },
+                "template_slug": {
+                    "type": "string"
+                },
+                "pattern_name": {
+                    "type": "string"
+                },
+                "pattern_content": {
+                    "type": "string"
+                },
+                "first_block": {
+                    "type": "string"
+                }
+            }
+        },
+        "readonly": null,
+        "show_in_rest": true,
+        "mcp_public": true,
+        "mcp_type": null
+    },
+    "post-formats/get-post-format": {
+        "input_schema": {
+            "type": "object",
+            "required": [
+                "post_id"
+            ],
+            "properties": {
+                "post_id": {
+                    "type": "integer",
+                    "description": "The post ID."
+                }
+            }
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "post_id": {
+                    "type": "integer"
+                },
+                "format": {
+                    "type": "string"
+                },
+                "format_name": {
+                    "type": "string"
+                },
+                "manually_set": {
+                    "type": "boolean"
+                },
+                "template_slug": {
+                    "type": "string"
+                }
+            }
+        },
+        "readonly": null,
+        "show_in_rest": true,
+        "mcp_public": true,
+        "mcp_type": null
+    },
+    "post-formats/list-formats": {
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "include_templates": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Include template information for each format."
+                },
+                "include_counts": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Include post counts for each format."
+                }
+            }
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "formats": {
+                    "type": "array",
+                    "description": "Array of format objects.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "slug": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "description": {
+                                "type": "string"
+                            },
+                            "icon": {
+                                "type": "string"
+                            },
+                            "title_visible": {
+                                "type": "boolean"
+                            },
+                            "template": {
+                                "type": "string"
+                            },
+                            "post_count": {
+                                "type": "integer"
+                            }
+                        }
+                    }
+                },
+                "total": {
+                    "type": "integer",
+                    "description": "Total number of formats."
+                }
+            }
+        },
+        "readonly": null,
+        "show_in_rest": true,
+        "mcp_public": true,
+        "mcp_type": null
+    },
+    "post-formats/mf2-markup": {
+        "input_schema": {
+            "type": "object",
+            "required": [
+                "post_id"
+            ],
+            "properties": {
+                "post_id": {
+                    "type": "integer",
+                    "description": "The post ID."
+                }
+            }
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "format": {
+                    "type": "string"
+                },
+                "entry_class": {
+                    "type": "string"
+                },
+                "content_class": {
+                    "type": "string"
+                },
+                "properties": {
+                    "type": "object"
+                }
+            }
+        },
+        "readonly": null,
+        "show_in_rest": true,
+        "mcp_public": true,
+        "mcp_type": null
+    },
+    "post-formats/mf2-validate": {
+        "input_schema": {
+            "type": "object",
+            "required": [
+                "post_id"
+            ],
+            "properties": {
+                "post_id": {
+                    "type": "integer",
+                    "description": "The post ID."
+                }
+            }
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "valid": {
+                    "type": "boolean"
+                },
+                "errors": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "markup": {
+                    "type": "object"
+                }
+            }
+        },
+        "readonly": null,
+        "show_in_rest": true,
+        "mcp_public": true,
+        "mcp_type": null
+    },
+    "post-formats/posse-prepare": {
+        "input_schema": {
+            "type": "object",
+            "required": [
+                "post_id"
+            ],
+            "properties": {
+                "post_id": {
+                    "type": "integer",
+                    "description": "The post ID."
+                },
+                "targets": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Target platforms (twitter, mastodon, bluesky, etc.)."
+                }
+            }
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "post_id": {
+                    "type": "integer"
+                },
+                "format": {
+                    "type": "string"
+                },
+                "prepared": {
+                    "type": "object",
+                    "properties": {
+                        "text": {
+                            "type": "string"
+                        },
+                        "url": {
+                            "type": "string"
+                        },
+                        "media": {
+                            "type": "array"
+                        },
+                        "char_count": {
+                            "type": "integer"
+                        }
+                    }
+                }
+            }
+        },
+        "readonly": null,
+        "show_in_rest": true,
+        "mcp_public": true,
+        "mcp_type": null
+    },
+    "post-formats/posse-targets": {
+        "input_schema": {
+            "type": "object",
+            "properties": []
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "targets": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "char_limit": {
+                                "type": "integer"
+                            },
+                            "media_types": {
+                                "type": "array"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "readonly": null,
+        "show_in_rest": true,
+        "mcp_public": true,
+        "mcp_type": null
+    },
+    "post-formats/repair-formats": {
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "post_ids": {
+                    "oneOf": [
+                        {
+                            "type": "array",
+                            "items": {
+                                "type": "integer"
+                            },
+                            "description": "Specific post IDs to repair."
+                        },
+                        {
+                            "type": "string",
+                            "enum": [
+                                "all"
+                            ],
+                            "description": "Use \"all\" to scan all published posts."
+                        }
+                    ],
+                    "description": "Post IDs to repair, or \"all\" to scan every published post."
+                }
+            }
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "repaired": {
+                    "type": "integer",
+                    "description": "Number of posts repaired."
+                },
+                "skipped": {
+                    "type": "integer",
+                    "description": "Number of posts skipped (already correct or manually set)."
+                },
+                "errors": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "post_id": {
+                                "type": "integer"
+                            },
+                            "message": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "description": "Errors encountered during repair."
+                }
+            }
+        },
+        "readonly": null,
+        "show_in_rest": true,
+        "mcp_public": false,
+        "mcp_type": "tool"
+    },
+    "post-formats/score-format": {
+        "input_schema": {
+            "type": "object",
+            "required": [
+                "content"
+            ],
+            "properties": {
+                "content": {
+                    "type": "string",
+                    "description": "The post content to analyze (HTML or block markup)."
+                },
+                "title": {
+                    "type": "string",
+                    "description": "Optional post title for additional context."
+                }
+            }
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "detected_format": {
+                    "type": "string"
+                },
+                "confidence": {
+                    "type": "number"
+                },
+                "first_block": {
+                    "type": "string"
+                },
+                "signals": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "readonly": null,
+        "show_in_rest": true,
+        "mcp_public": true,
+        "mcp_type": null
+    },
+    "post-formats/set-post-format": {
+        "input_schema": {
+            "type": "object",
+            "required": [
+                "post_id",
+                "format"
+            ],
+            "properties": {
+                "post_id": {
+                    "type": "integer",
+                    "description": "The post ID."
+                },
+                "format": {
+                    "type": "string",
+                    "enum": [
+                        "standard",
+                        "aside",
+                        "audio",
+                        "chat",
+                        "gallery",
+                        "image",
+                        "link",
+                        "quote",
+                        "status",
+                        "video"
+                    ],
+                    "description": "The post format to set."
+                }
+            }
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "success": {
+                    "type": "boolean"
+                },
+                "post_id": {
+                    "type": "integer"
+                },
+                "format": {
+                    "type": "string"
+                },
+                "previous_format": {
+                    "type": "string"
+                }
+            }
+        },
+        "readonly": null,
+        "show_in_rest": true,
+        "mcp_public": null,
+        "mcp_type": null
+    },
+    "post-formats/suggest-format": {
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string",
+                    "description": "The post content to analyze (HTML allowed)."
+                },
+                "title": {
+                    "type": "string",
+                    "description": "Optional post title for additional context.",
+                    "default": ""
+                }
+            },
+            "required": [
+                "content"
+            ]
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "suggested_format": {
+                    "type": "string",
+                    "description": "The recommended post format."
+                },
+                "confidence": {
+                    "type": "integer",
+                    "description": "Confidence level 0-100."
+                },
+                "reason": {
+                    "type": "string",
+                    "description": "Human-readable reason for suggestion."
+                },
+                "alternatives": {
+                    "type": "array",
+                    "description": "Alternative format suggestions.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "format": {
+                                "type": "string"
+                            },
+                            "confidence": {
+                                "type": "integer"
+                            },
+                            "reason": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "readonly": null,
+        "show_in_rest": false,
+        "mcp_public": true,
+        "mcp_type": null
+    },
+    "post-formats/switch-format": {
+        "input_schema": {
+            "type": "object",
+            "required": [
+                "post_id",
+                "new_format"
+            ],
+            "properties": {
+                "post_id": {
+                    "type": "integer",
+                    "description": "The post ID to change."
+                },
+                "new_format": {
+                    "type": "string",
+                    "enum": [
+                        "standard",
+                        "aside",
+                        "audio",
+                        "chat",
+                        "gallery",
+                        "image",
+                        "link",
+                        "quote",
+                        "status",
+                        "video"
+                    ],
+                    "description": "Target post format slug."
+                }
+            }
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "success": {
+                    "type": "boolean",
+                    "description": "Whether the format was changed."
+                },
+                "old_format": {
+                    "type": "string",
+                    "description": "The previous format slug."
+                }
+            }
+        },
+        "readonly": null,
+        "show_in_rest": true,
+        "mcp_public": false,
+        "mcp_type": "tool"
+    },
+    "post-formats/validate-format": {
+        "input_schema": {
+            "type": "object",
+            "required": [
+                "format",
+                "content"
+            ],
+            "properties": {
+                "format": {
+                    "type": "string",
+                    "enum": [
+                        "standard",
+                        "aside",
+                        "audio",
+                        "chat",
+                        "gallery",
+                        "image",
+                        "link",
+                        "quote",
+                        "status",
+                        "video"
+                    ],
+                    "description": "The target post format."
+                },
+                "content": {
+                    "type": "string",
+                    "description": "The post content to validate (HTML or block markup)."
+                }
+            }
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "valid": {
+                    "type": "boolean"
+                },
+                "messages": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "suggestions": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "readonly": null,
+        "show_in_rest": true,
+        "mcp_public": true,
+        "mcp_type": null
+    },
+    "post-formats/validate-format-content": {
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string",
+                    "description": "The post content to validate."
+                },
+                "format": {
+                    "type": "string",
+                    "description": "The format to validate against.",
+                    "enum": [
+                        "standard",
+                        "aside",
+                        "chat",
+                        "gallery",
+                        "link",
+                        "image",
+                        "quote",
+                        "status",
+                        "video",
+                        "audio"
+                    ]
+                },
+                "title": {
+                    "type": "string",
+                    "description": "Optional post title.",
+                    "default": ""
+                }
+            },
+            "required": [
+                "content",
+                "format"
+            ]
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "valid": {
+                    "type": "boolean",
+                    "description": "Whether content is valid for format."
+                },
+                "format": {
+                    "type": "string",
+                    "description": "The format validated against."
+                },
+                "messages": {
+                    "type": "array",
+                    "description": "Validation error messages.",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "warnings": {
+                    "type": "array",
+                    "description": "Validation warnings.",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "readonly": null,
+        "show_in_rest": false,
+        "mcp_public": true,
+        "mcp_type": null
+    },
+    "post-formats/webmention-context": {
+        "input_schema": {
+            "type": "object",
+            "required": [
+                "format"
+            ],
+            "properties": {
+                "format": {
+                    "type": "string",
+                    "enum": [
+                        "standard",
+                        "aside",
+                        "audio",
+                        "chat",
+                        "gallery",
+                        "image",
+                        "link",
+                        "quote",
+                        "status",
+                        "video"
+                    ],
+                    "description": "The post format."
+                }
+            }
+        },
+        "output_schema": {
+            "type": "object",
+            "properties": {
+                "format": {
+                    "type": "string"
+                },
+                "send_as": {
+                    "type": "string"
+                },
+                "accept_types": {
+                    "type": "array"
+                },
+                "properties": {
+                    "type": "object"
+                }
+            }
+        },
+        "readonly": null,
+        "show_in_rest": true,
+        "mcp_public": true,
+        "mcp_type": null
+    }
+}

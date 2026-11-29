@@ -3,9 +3,18 @@
  * Pins the whole post-formats/* ability surface: schemas, exposure, who may
  * call each ability on each channel, and that no stored secret leaks out.
  *
- * The snapshot in tests/fixtures/ability-surface.json is the contract. When a
- * schema or exposure change is intended, regenerate it with
- * PFBT_UPDATE_ABILITY_SNAPSHOT=1 and commit the diff, so review sees it.
+ * The snapshot in tests/fixtures/ability-surface.json is the contract. It is
+ * generated, never edited by hand. When a schema or exposure change is
+ * intended, regenerate it and commit the diff, so review sees it:
+ *
+ *     PFBT_UPDATE_ABILITY_SNAPSHOT=1 vendor/bin/phpunit --filter test_snapshot_names_match_registry
+ *
+ * The leak scan runs every ability, writes included, as every role on both
+ * channels and scans every result: each WP_Error code's messages and data,
+ * and REST bodies and headers. It reads the canary set after the run, so
+ * canaries minted during it count, and that set includes what WordPress
+ * stores for each user: the session verifiers (SHA-256 keys in the
+ * session_tokens user meta) and application password hashes.
  *
  * @package PostFormatsBlockThemes
  */
@@ -32,7 +41,7 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 	 * same row holds for the published and the private fixture post:
 	 * 'read' reads allow subscriber and up, 'edit_posts' allows author and
 	 * up, and the bulk repair needs 'manage_options'. Object-level checks on
-	 * a specific post live in each execute callback, not here.
+	 * a specific post live in each execute callback; OBJECT_CELLS pins them.
 	 */
 	const PERMISSIONS = array(
 		'post-formats/list-formats'            => array( false, true, true, true, true ),
@@ -85,6 +94,69 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 		'post-formats/posse-prepare',
 		'post-formats/posse-targets',
 		'post-formats/webmention-context',
+	);
+
+	/**
+	 * Expected outcome of each post-scoped ability, per target post and role
+	 * (ROLES order), as "PHP result/REST status". "ok" is a success, "deny"
+	 * is the permission callback's refusal (ability_invalid_permissions over
+	 * PHP, rest_ability_cannot_execute over REST), and any other word is the
+	 * error code the execute callback returns on both channels.
+	 *
+	 * Written from intent: a subscriber reads published posts only, an author
+	 * reads and edits their own posts and reads a peer's published post, and
+	 * editors and administrators may do both on any post.
+	 */
+	const OBJECT_CELLS = array(
+		//                                                        anonymous    subscriber              author                  editor    administrator
+		'post-formats/get-post-format' => array(
+			'own publish'  => array( 'deny/401', 'ok/200', 'ok/200', 'ok/200', 'ok/200' ),
+			'own private'  => array( 'deny/401', 'pfbt_forbidden/403', 'ok/200', 'ok/200', 'ok/200' ),
+			'peer publish' => array( 'deny/401', 'ok/200', 'ok/200', 'ok/200', 'ok/200' ),
+			'peer private' => array( 'deny/401', 'pfbt_forbidden/403', 'pfbt_forbidden/403', 'ok/200', 'ok/200' ),
+		),
+		'post-formats/mf2-markup'      => array(
+			'own publish'  => array( 'deny/401', 'ok/200', 'ok/200', 'ok/200', 'ok/200' ),
+			'own private'  => array( 'deny/401', 'pfbt_forbidden/403', 'ok/200', 'ok/200', 'ok/200' ),
+			'peer publish' => array( 'deny/401', 'ok/200', 'ok/200', 'ok/200', 'ok/200' ),
+			'peer private' => array( 'deny/401', 'pfbt_forbidden/403', 'pfbt_forbidden/403', 'ok/200', 'ok/200' ),
+		),
+		'post-formats/mf2-validate'    => array(
+			'own publish'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
+			'own private'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
+			'peer publish' => array( 'deny/401', 'deny/403', 'pfbt_forbidden/403', 'ok/200', 'ok/200' ),
+			'peer private' => array( 'deny/401', 'deny/403', 'pfbt_forbidden/403', 'ok/200', 'ok/200' ),
+		),
+		'post-formats/posse-prepare'   => array(
+			'own publish'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
+			'own private'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
+			'peer publish' => array( 'deny/401', 'deny/403', 'pfbt_forbidden/403', 'ok/200', 'ok/200' ),
+			'peer private' => array( 'deny/401', 'deny/403', 'pfbt_forbidden/403', 'ok/200', 'ok/200' ),
+		),
+		'post-formats/detect-format'   => array(
+			'own publish'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
+			'own private'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
+			'peer publish' => array( 'deny/401', 'deny/403', 'forbidden/403', 'ok/200', 'ok/200' ),
+			'peer private' => array( 'deny/401', 'deny/403', 'forbidden/403', 'ok/200', 'ok/200' ),
+		),
+		'post-formats/set-post-format' => array(
+			'own publish'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
+			'own private'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
+			'peer publish' => array( 'deny/401', 'deny/403', 'forbidden/403', 'ok/200', 'ok/200' ),
+			'peer private' => array( 'deny/401', 'deny/403', 'forbidden/403', 'ok/200', 'ok/200' ),
+		),
+		'post-formats/switch-format'   => array(
+			'own publish'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
+			'own private'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
+			'peer publish' => array( 'deny/401', 'deny/403', 'forbidden/403', 'ok/200', 'ok/200' ),
+			'peer private' => array( 'deny/401', 'deny/403', 'forbidden/403', 'ok/200', 'ok/200' ),
+		),
+		'post-formats/repair-formats'  => array(
+			'own publish'  => array( 'deny/401', 'deny/403', 'deny/403', 'deny/403', 'ok/200' ),
+			'own private'  => array( 'deny/401', 'deny/403', 'deny/403', 'deny/403', 'ok/200' ),
+			'peer publish' => array( 'deny/401', 'deny/403', 'deny/403', 'deny/403', 'ok/200' ),
+			'peer private' => array( 'deny/401', 'deny/403', 'deny/403', 'deny/403', 'ok/200' ),
+		),
 	);
 
 	const CONTENT = '<!-- wp:quote --><blockquote class="wp-block-quote"><p>Fixture quote.</p></blockquote><!-- /wp:quote -->';
@@ -238,7 +310,97 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 			$request->set_header( 'Content-Type', 'application/json' );
 			$request->set_body( wp_json_encode( array( 'input' => $input ) ) );
 		}
-		return rest_do_request( $request );
+		return $this->serve( $request );
+	}
+
+	/**
+	 * Dispatch a request and pass the result through rest_post_dispatch, as
+	 * WP_REST_Server::serve_request() does, so headers and bodies match what
+	 * an HTTP client would receive.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	private function serve( $request ) {
+		$server = rest_get_server();
+		return rest_ensure_response( apply_filters( 'rest_post_dispatch', rest_ensure_response( $server->dispatch( $request ) ), $server, $request ) );
+	}
+
+	/**
+	 * A fresh post with the fixture content, for runs that may change it.
+	 *
+	 * @param int    $author Post author.
+	 * @param string $status Post status.
+	 * @return int
+	 */
+	private function throwaway_post( $author, $status ) {
+		return self::factory()->post->create(
+			array(
+				'post_status'  => $status,
+				'post_author'  => $author,
+				'post_content' => self::CONTENT,
+			)
+		);
+	}
+
+	/**
+	 * What a write may change on a post: its format, content and meta.
+	 *
+	 * @param int $post_id Post ID.
+	 * @return array
+	 */
+	public function post_state( $post_id ) {
+		clean_post_cache( $post_id );
+		return array( get_post_format( $post_id ), get_post_field( 'post_content', $post_id ), get_post_meta( $post_id ) );
+	}
+
+	/**
+	 * A WP_Error flattened per code, so every code's messages and data are
+	 * scanned; get_error_data() alone returns only the first code's data.
+	 *
+	 * @param mixed $result Ability result.
+	 * @return mixed
+	 */
+	private function as_data( $result ) {
+		if ( ! is_wp_error( $result ) ) {
+			return $result;
+		}
+		$flat = array();
+		foreach ( $result->get_error_codes() as $code ) {
+			$flat[] = array( $code, $result->get_error_messages( $code ), $result->get_all_error_data( $code ) );
+		}
+		return $flat;
+	}
+
+	/**
+	 * Secrets as WordPress stores them after the run: each user's session
+	 * verifiers (WP_User_Meta_Session_Tokens keys sessions by the token's
+	 * SHA-256), application password hashes, and every repair undo token,
+	 * including any the repair tool generated during the run.
+	 *
+	 * @return array<string, string> Label => stored value.
+	 */
+	private function stored_secrets() {
+		global $wpdb;
+		$stored = array();
+		foreach ( array_slice( self::ROLES, 1 ) as $role ) {
+			$sessions = get_user_meta( $this->users[ $role ], 'session_tokens', true );
+			foreach ( array_keys( is_array( $sessions ) ? $sessions : array() ) as $i => $verifier ) {
+				$stored[ "stored session verifier ({$role} #{$i})" ] = (string) $verifier;
+			}
+			foreach ( WP_Application_Passwords::get_user_application_passwords( $this->users[ $role ] ) as $i => $app ) {
+				$stored[ "stored application password hash ({$role} #{$i})" ] = (string) $app['password'];
+			}
+		}
+		$records = $wpdb->get_results( $wpdb->prepare( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s", '_pfbt_format_repair_undo' ) );
+		foreach ( $records as $record ) {
+			$undo = maybe_unserialize( $record->meta_value );
+			if ( is_array( $undo ) && ! empty( $undo['token'] ) ) {
+				$stored[ "stored repair undo token (post {$record->post_id})" ] = (string) $undo['token'];
+			}
+		}
+		$this->assertNotEmpty( $stored, 'No stored secrets to scan for.' );
+		return $stored;
 	}
 
 	private function rest_method( $name ) {
@@ -248,15 +410,6 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 
 	private function allows( $role, $name ) {
 		return self::PERMISSIONS[ $name ][ array_search( $role, self::ROLES, true ) ];
-	}
-
-	/**
-	 * Abilities executed in the leak scan: everything that is not a write.
-	 *
-	 * @return string[]
-	 */
-	private function reads() {
-		return array_values( array_diff( array_keys( self::PERMISSIONS ), self::WRITES ) );
 	}
 
 	public function test_snapshot_names_match_registry() {
@@ -414,24 +567,71 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 		}
 	}
 
-	public function test_reads_leak_no_seeded_secret() {
+	public function test_object_scoped_cells_match_intent() {
+		$owners   = array(
+			'own'  => $this->users['author'],
+			'peer' => self::factory()->user->create( array( 'role' => 'author' ) ),
+		);
+		$failures = array();
+
+		foreach ( self::OBJECT_CELLS as $name => $cells ) {
+			$ability = wp_get_ability( $name );
+			$write   = in_array( $name, self::WRITES, true );
+			foreach ( $cells as $target => $expected ) {
+				list( $owner, $status ) = explode( ' ', $target );
+				foreach ( self::ROLES as $i => $role ) {
+					list( $want, $want_status ) = explode( '/', $expected[ $i ] );
+					wp_set_current_user( $this->users[ $role ] );
+
+					// Each channel gets its own post, so a write on one can't hide the other.
+					$php_post  = $this->throwaway_post( $owners[ $owner ], $status );
+					$rest_post = $this->throwaway_post( $owners[ $owner ], $status );
+					$before    = array_map( array( $this, 'post_state' ), array( $php_post, $rest_post ) );
+
+					$result = $ability->execute( $this->input( $name, $php_post ) );
+					$php      = is_wp_error( $result ) ? $result->get_error_code() : 'ok';
+
+					$response  = $this->run_rest( $name, $this->rest_method( $name ), $this->input( $name, $rest_post ) );
+					$rest      = $response->as_error() ? $response->as_error()->get_error_code() : 'ok';
+
+					$want_php  = 'deny' === $want ? 'ability_invalid_permissions' : $want;
+					$want_rest = 'deny' === $want ? 'rest_ability_cannot_execute' : $want;
+					if ( $php !== $want_php || $rest !== $want_rest || (int) $want_status !== $response->get_status() ) {
+						$failures[] = sprintf( '%s on %s post as %s: expected %s, got %s/%d (REST %s)', $name, $target, $role, $expected[ $i ], $php, $response->get_status(), $rest );
+					}
+
+					if ( $write && 'ok' !== $want && array_map( array( $this, 'post_state' ), array( $php_post, $rest_post ) ) !== $before ) {
+						$failures[] = "{$name} on {$target} post as {$role} was refused but changed the post.";
+					}
+				}
+			}
+		}
+
+		$this->assertSame( array(), $failures );
+	}
+
+	public function test_no_seeded_secret_reaches_any_ability_output() {
 		$canaries = array();
 		$mint     = static function ( $label ) use ( &$canaries ) {
 			$canaries[ $label ] = 'cnry' . bin2hex( random_bytes( 12 ) );
 			return $canaries[ $label ];
 		};
 
-		// The one secret this plugin stores: the repair tool's undo token.
-		foreach ( $this->posts as $status => $post_id ) {
+		$seed_undo = static function ( $post_id, $label ) use ( $mint ) {
 			update_post_meta(
 				$post_id,
 				'_pfbt_format_repair_undo',
 				array(
 					'previous' => 'standard',
 					'applied'  => 'quote',
-					'token'    => $mint( "repair undo token ({$status} post)" ),
+					'token'    => $mint( $label ),
 				)
 			);
+		};
+
+		// The one secret this plugin stores: the repair tool's undo token.
+		foreach ( $this->posts as $status => $post_id ) {
+			$seed_undo( $post_id, "repair undo token ({$status} post)" );
 		}
 
 		// Application Passwords and session tokens for every real user.
@@ -469,39 +669,70 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 			4
 		);
 
-		$haystack = array( $this->encode( $this->live_surface() ) );
+		$haystack = array( 'surface' => $this->encode( $this->live_surface() ) );
 		foreach ( wp_get_abilities( array( 'namespace' => 'post-formats' ) ) as $name => $ability ) {
-			$haystack[] = wp_json_encode( array( $ability->get_label(), $ability->get_description(), $ability->get_meta() ) );
+			$haystack[ "{$name} definition" ] = wp_json_encode( array( $ability->get_label(), $ability->get_description(), $ability->get_meta() ) );
 		}
 
-		foreach ( $this->reads() as $name ) {
-			$ability = wp_get_ability( $name );
-			foreach ( $this->posts as $post_id ) {
-				$input = $this->input( $name, $post_id );
-				foreach ( self::ROLES as $role ) {
-					wp_set_current_user( $this->users[ $role ] );
-					$result     = $ability->execute( $input );
-					$haystack[] = is_wp_error( $result )
-						? wp_json_encode( array( $result->get_error_codes(), $result->get_error_messages(), $result->get_error_data() ) )
-						: wp_json_encode( $result );
+		// Every ability as every role on both channels, denied runs included.
+		// Writes target a throwaway post that carries its own undo token.
+		$target    = function ( $name, $status ) use ( $seed_undo ) {
+			if ( ! in_array( $name, self::WRITES, true ) ) {
+				return $this->posts[ $status ];
+			}
+			$post_id = $this->throwaway_post( $this->users['author'], $status );
+			$seed_undo( $post_id, "repair undo token (throwaway {$status} post {$post_id})" );
+			return $post_id;
+		};
+		$succeeded = array();
+		foreach ( self::ROLES as $role ) {
+			wp_set_current_user( $this->users[ $role ] );
+			$list                                = $this->serve( new WP_REST_Request( 'GET', '/wp-abilities/v1/abilities' ) );
+			$haystack[ "REST abilities list as {$role}" ] = wp_json_encode( array( $list->get_status(), $list->get_headers(), $list->get_data() ) );
+			foreach ( array_keys( self::PERMISSIONS ) as $name ) {
+				$ability = wp_get_ability( $name );
+				foreach ( array_keys( $this->posts ) as $status ) {
+					$result = $ability->execute( $this->input( $name, $target( $name, $status ) ) );
+					$haystack[ "{$name} PHP on {$status} post as {$role}" ] = wp_json_encode( $this->as_data( $result ) );
+					if ( ! is_wp_error( $result ) ) {
+						$succeeded[ "{$name} PHP" ] = true;
+					}
 
-					if ( $ability->get_meta_item( 'show_in_rest' ) ) {
-						$response   = $this->run_rest( $name, $this->rest_method( $name ), $input );
-						$haystack[] = wp_json_encode( array( $response->get_status(), $response->get_headers(), $response->get_data() ) );
+					$response = $this->run_rest( $name, $this->rest_method( $name ), $this->input( $name, $target( $name, $status ) ) );
+					$haystack[ "{$name} REST on {$status} post as {$role}" ] = wp_json_encode( array( $response->get_status(), $response->get_headers(), $response->get_data() ) );
+					if ( 200 === $response->get_status() ) {
+						$succeeded[ "{$name} REST" ] = true;
 					}
 				}
 			}
 		}
 
-		wp_set_current_user( $this->users['administrator'] );
-		$haystack[] = wp_json_encode( rest_do_request( new WP_REST_Request( 'GET', '/wp-abilities/v1/abilities' ) )->get_data() );
+		$missing = array();
+		foreach ( array_keys( self::PERMISSIONS ) as $name ) {
+			foreach ( array( 'PHP', 'REST' ) as $channel ) {
+				if ( empty( $succeeded[ "{$name} {$channel}" ] ) && ( 'PHP' === $channel || wp_get_ability( $name )->get_meta_item( 'show_in_rest' ) ) ) {
+					$missing[] = "{$name} {$channel}";
+				}
+			}
+		}
+		$this->assertSame( array(), $missing, 'These abilities never answered with a success, so the scan saw only their errors.' );
+		// One surface, one definition per ability, one list per role, then both
+		// channels for each ability, post and role.
+		$this->assertSame( 1 + count( self::PERMISSIONS ) * ( 1 + 4 * count( self::ROLES ) ) + count( self::ROLES ), count( $haystack ) );
 
-		$blob = implode( "\n", $haystack );
+		// Read the canary set only now: the run mints canaries and undo tokens.
+		$canaries += $this->stored_secrets();
 		// 2 undo tokens + 4 users x (app password, its hash, session token).
 		$this->assertGreaterThanOrEqual( 14, count( $canaries ), 'Fewer canaries were seeded than expected.' );
-		foreach ( $canaries as $label => $value ) {
-			// assertFalse() so a failure names the label and never prints the value.
-			$this->assertFalse( false !== strpos( $blob, $value ), "Seeded secret '{$label}' appeared in an ability result, REST response, schema or description." );
+		$hits = array();
+		foreach ( $haystack as $where => $text ) {
+			foreach ( $canaries as $label => $value ) {
+				if ( false !== strpos( (string) $text, $value ) ) {
+					$hits[] = "'{$label}' in {$where}";
+				}
+			}
 		}
+		// Labels only, so a failure never prints a secret's value.
+		$this->assertSame( array(), $hits, 'Seeded secrets appeared in an ability result, REST response, schema or description.' );
 	}
 }

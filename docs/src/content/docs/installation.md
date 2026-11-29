@@ -7,7 +7,7 @@ How to install and activate Post Formats for Block Themes, and how to confirm it
 
 ## Before you start
 
-- WordPress 6.9 or higher and PHP 7.4 or higher, as of version 1.1.5 (plugin header).
+- WordPress 6.9 or higher and PHP 8.2 or higher, starting with the next release (plugin header).
 - **Your active theme must be a block theme** (a theme with a `theme.json` and block templates, such as Twenty Twenty-Five). This is a hard requirement — see [what happens if requirements aren't met](#what-happens-if-requirements-arent-met).
 - JavaScript enabled in your browser (the editor features are JavaScript-based).
 

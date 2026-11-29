@@ -173,8 +173,8 @@ Before creating a release, ensure:
 - [ ] Known issues documented
 
 ### ✅ Testing
-- [ ] Test on WordPress 6.4+
-- [ ] Test with PHP 7.4, 8.0, 8.1, 8.2
+- [ ] Test on WordPress 6.9+
+- [ ] Test with PHP 8.2, 8.3, 8.4
 - [ ] Test with block themes
 - [ ] Test all post formats
 - [ ] Accessibility audit passed

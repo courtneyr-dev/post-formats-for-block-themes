@@ -11,7 +11,7 @@ export default {
 	wporg: 'https://wordpress.org/plugins/post-formats-for-block-themes/',
 	version: '1.1.5',
 	requiresWP: '6.9',
-	requiresPHP: '7.4',
+	requiresPHP: '8.2',
 	author: 'Courtney Robertson',
 	authorUrl: 'https://courtneyr.dev/',
 };

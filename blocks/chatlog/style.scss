@@ -343,14 +343,28 @@
 	color: #0f0;
 	padding: 1rem;
 
+	/* The header keeps its natural width so a long speaker name can't
+	   spill over the text; the text wraps below it when less than 16rem
+	   is left beside it, as on phones. */
 	.chatlog-message {
 		flex-direction: row;
-		gap: 0.5rem;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.5rem;
 		font-size: 0.875rem;
 
 		.chatlog-avatar {
 			display: none;
 		}
+	}
+
+	.chatlog-message-header {
+		flex: 0 0 auto;
+		max-width: 100%;
+	}
+
+	.chatlog-body {
+		flex: 1 1 16rem;
+		min-width: 0;
 	}
 
 	.chatlog-timestamp {

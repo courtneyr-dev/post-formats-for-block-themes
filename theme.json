@@ -7,23 +7,6 @@
 			"palette": []
 		}
 	},
-	"styles": {
-		"blocks": {
-			"core/quote": {
-				"border": {
-					"left": {
-						"width": "4px",
-						"style": "solid"
-					}
-				},
-				"spacing": {
-					"padding": {
-						"left": "var(--wp--preset--spacing--medium)"
-					}
-				}
-			}
-		}
-	},
 	"customTemplates": [],
 	"templateParts": []
 }

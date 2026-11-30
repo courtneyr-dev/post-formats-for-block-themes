@@ -1053,13 +1053,17 @@ if ( ! function_exists( 'chatlog_get_user_color' ) ) {
 			'#6366f1',
 		);
 
+		// Keep the hash in 32 bits. Unbounded, it outgrows PHP's integer
+		// range after about 13 characters, turns into a float, and the
+		// next shift warns "not representable as an int" and can yield a
+		// negative index.
 		$hash     = 0;
-		$name_len = strlen( $name );
+		$name_len = strlen( (string) $name );
 		for ( $i = 0; $i < $name_len; $i++ ) {
-			$hash = ord( $name[ $i ] ) + ( ( $hash << 5 ) - $hash );
+			$hash = ( ord( $name[ $i ] ) + ( $hash << 5 ) - $hash ) & 0xFFFFFFFF;
 		}
 
-		$index = abs( $hash ) % count( $colors );
+		$index = $hash % count( $colors );
 		return $colors[ $index ];
 	}
 }

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.13] - 2026-11-30
+
+### Fixed
+
+- `chatlog_get_user_color()` masks its hash to 32 bits. Unbounded, it became a float after about 13 characters, so each later shift warned "not representable as an int" and the palette index could go negative ("Undefined array key -4"), leaving the avatar uncolored. (#103)
+- IRC display: the message header keeps its natural width and the body takes `flex: 1 1 16rem`, so a long speaker name no longer overlaps the text at phone widths; the body wraps under the header when less than 16rem is free. (#103)
+
 ## [1.1.12] - 2026-11-13
 
 ### Fixed

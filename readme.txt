@@ -5,7 +5,7 @@ Tags: post-formats, block-theme, patterns, block-editor, chat-log
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.12
+Stable tag: 1.1.13
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -312,6 +312,11 @@ Detection applies once, on a post's first save, and only when you haven't chosen
 
 == Changelog ==
 
+= 1.1.13 =
+
+* Fixed: Chat Log avatars keep a color for speaker names longer than about 13 characters. Those names used to log "not representable as an int" PHP warnings and could leave an avatar with no color.
+* Fixed: in the IRC display, long speaker names no longer overlap the message text on phones. The text wraps below the name when the screen is narrow.
+
 = 1.1.12 =
 
 * Fixed: Chat Log "Thread replies" buttons expand and collapse threads again. The block's script now loads as a script module, and the thread state renders on the server. The old fallback script (`view.js`) is removed; WordPress 6.9 is the minimum.
@@ -544,6 +549,9 @@ Detection applies once, on a post's first save, and only when you haven't chosen
 * **Privacy:** No data collection, external API calls, cookies, or user tracking
 
 == Upgrade Notice ==
+
+= 1.1.13 =
+Fixes PHP warnings and missing avatar colors for long Chat Log speaker names, and IRC logs that overlapped on phones.
 
 = 1.1.12 =
 Recommended if you use the Chat Log block's thread replies: the toggle works again. Adds Query Loop presets for Quote, Link and Status archives.

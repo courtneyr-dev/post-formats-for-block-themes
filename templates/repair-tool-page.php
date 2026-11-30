@@ -277,10 +277,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 									<code><?php echo esc_html( ucfirst( $pfbt_issue['format'] ) ); ?></code>
 								</td>
 								<td>
-									<code style="color: #d63638;"><?php echo esc_html( $pfbt_issue['current_template'] ); ?></code>
+									<code><?php echo esc_html( $pfbt_issue['current_template'] ); ?></code>
 								</td>
 								<td>
-									<code style="color: #00a32a;"><?php echo esc_html( $pfbt_issue['expected_template'] ); ?></code>
+									<code><?php echo esc_html( $pfbt_issue['expected_template'] ); ?></code>
 								</td>
 								<td>
 									<form method="post" action="" style="display: inline;">

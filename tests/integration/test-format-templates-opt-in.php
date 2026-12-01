@@ -71,15 +71,18 @@ class Test_Format_Templates_Opt_In extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Core's template list for posts holds only the theme's templates.
+	 * Core's template lists hold only the theme's templates.
 	 */
 	public function test_get_block_templates_has_no_plugin_templates_by_default() {
 		set_current_screen( 'edit' );
 
-		$templates = get_block_templates( array( 'post_type' => 'post' ), 'wp_template' );
+		$all = get_block_templates( array(), 'wp_template' );
+		$this->assertContains( 'single', wp_list_pluck( $all, 'slug' ), 'Twenty Twenty-Five should return its own single template.' );
+		$this->assertSame( array(), $this->plugin_templates( $all ) );
 
-		$this->assertNotEmpty( $templates, 'Twenty Twenty-Five should return its own templates.' );
-		$this->assertSame( array(), $this->plugin_templates( $templates ) );
+		// Twenty Twenty-Five's templates declare no post types, so the
+		// per-post query is empty unless something injects into it.
+		$this->assertSame( array(), wp_list_pluck( get_block_templates( array( 'post_type' => 'post' ), 'wp_template' ), 'slug' ) );
 	}
 
 	/**

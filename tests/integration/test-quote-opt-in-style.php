@@ -104,20 +104,40 @@ class Test_Quote_Opt_In_Style extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A quote that opts in gets the 4px side rule and its padding.
+	 * Render one quote block and return its HTML and the variation CSS it added.
+	 *
+	 * Core prints block style variation CSS per rendered block, scoped to
+	 * a unique instance class (is-style-{name}--{n}) on that block.
+	 *
+	 * @param string $class_name Block className attribute, or '' for none.
+	 * @return array{html: string, css: string}
+	 */
+	private function render_quote( $class_name ) {
+		$GLOBALS['wp_styles'] = new WP_Styles();
+		$attrs                = $class_name ? ' ' . wp_json_encode( array( 'className' => $class_name ) ) : '';
+		$classes              = trim( 'wp-block-quote ' . $class_name );
+		$html                 = do_blocks( "<!-- wp:quote{$attrs} --><blockquote class=\"{$classes}\"><!-- wp:paragraph --><p>Quoted.</p><!-- /wp:paragraph --></blockquote><!-- /wp:quote -->" );
+		$after                = wp_styles()->get_data( 'block-style-variation-styles', 'after' );
+
+		return array(
+			'html' => $html,
+			'css'  => is_array( $after ) ? implode( "\n", $after ) : '',
+		);
+	}
+
+	/**
+	 * A rendered quote that opts in gets the 4px side rule and its padding,
+	 * scoped to that quote's own instance class.
 	 */
 	public function test_opt_in_quote_paints_side_rule() {
-		$rules = array_values(
-			array_filter(
-				$this->quote_rules( wp_get_global_stylesheet() ),
-				function ( $rule ) {
-					return false !== strpos( substr( $rule, 0, strpos( $rule, '{' ) ), '.is-style-pfbt-quote' );
-				}
-			)
-		);
+		$out = $this->render_quote( 'is-style-pfbt-quote' );
 
-		$this->assertNotEmpty( $rules, 'No CSS rule targets .wp-block-quote.is-style-pfbt-quote.' );
-		$css = implode( "\n", $rules );
+		$this->assertSame( 1, preg_match( '/\bis-style-pfbt-quote--\d+\b/', $out['html'], $m ), 'The rendered quote carries no pfbt-quote instance class.' );
+		$instance = $m[0];
+
+		preg_match_all( '/[^{}]*\.' . preg_quote( $instance, '/' ) . '(?![\w-])[^{}]*\{[^{}]*\}/', $out['css'], $rules );
+		$this->assertNotEmpty( $rules[0], "No CSS rule targets .{$instance}." );
+		$css = implode( "\n", $rules[0] );
 		$this->assertStringContainsString( 'border-left-width:4px', $css );
 		$this->assertStringContainsString( 'border-left-style:solid', $css );
 		$this->assertStringContainsString( 'border-left-color:currentcolor', $css );
@@ -125,13 +145,26 @@ class Test_Quote_Opt_In_Style extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Removing the variation removes its CSS: the rule is the variation's,
-	 * not leftover theme.json data.
+	 * A rendered plain quote gets no instance class and no variation CSS.
+	 */
+	public function test_rendered_plain_quote_gets_no_variation_css() {
+		$out = $this->render_quote( '' );
+
+		$this->assertStringNotContainsString( 'is-style-', $out['html'] );
+		$this->assertSame( '', $out['css'] );
+	}
+
+	/**
+	 * Without the variation, an opted-in quote gets no side rule: the CSS
+	 * is the variation's, not leftover theme data.
 	 */
 	public function test_opt_in_css_disappears_with_the_variation() {
 		unregister_block_style( 'core/quote', 'pfbt-quote' );
 		$this->flush_theme_json();
 
-		$this->assertStringNotContainsString( 'is-style-pfbt-quote', wp_get_global_stylesheet() );
+		$out = $this->render_quote( 'is-style-pfbt-quote' );
+
+		$this->assertStringNotContainsString( 'border-left-width:4px', $out['css'] );
+		$this->assertDoesNotMatchRegularExpression( '/is-style-pfbt-quote--\d+/', $out['html'] );
 	}
 }

@@ -156,11 +156,11 @@ test.describe( 'Post Format Repair admin review', () => {
 
 		expect( await width( other ) ).toBe( '2px' );
 		await page.locator( `#${ otherFor }` ).check();
-		await expect( page.locator( `label[for="${ otherFor }"]` ) ).toHaveCSS(
+		await expect( page.locator( `.pfbt-icon-set-option[for="${ otherFor }"]` ) ).toHaveCSS(
 			'border-top-width',
 			'3px'
 		);
-		await expect( page.locator( `label[for="${ before }"]` ) ).toHaveCSS(
+		await expect( page.locator( `.pfbt-icon-set-option[for="${ before }"]` ) ).toHaveCSS(
 			'border-top-width',
 			'2px'
 		);

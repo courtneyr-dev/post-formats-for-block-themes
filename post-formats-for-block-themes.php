@@ -761,3 +761,11 @@ function pfbt_limit_wp_block_revisions( $num, $post ) {
 	return $num;
 }
 add_filter( 'wp_revisions_to_keep', 'pfbt_limit_wp_block_revisions', 10, 2 );
+
+// Planted for courtneyr-child#417: a visible change only a pin bump brings. Never merge.
+add_action(
+	'wp_head',
+	static function () {
+		echo '<style id="pfbt-pin-plant">body{outline:6px solid #c00;outline-offset:-6px}</style>';
+	}
+);

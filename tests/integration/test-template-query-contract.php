@@ -13,7 +13,16 @@
 
 class Test_Template_Query_Contract extends WP_UnitTestCase {
 
+	/**
+	 * These cases cover the format-template injection, which is opt-in.
+	 */
+	public function set_up() {
+		parent::set_up();
+		add_filter( 'pfbt_register_format_templates', '__return_true' );
+	}
+
 	public function tear_down() {
+		remove_filter( 'pfbt_register_format_templates', '__return_true' );
 		set_current_screen( 'front' );
 		parent::tear_down();
 	}

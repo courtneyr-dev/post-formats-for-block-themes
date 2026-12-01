@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The plugin no longer adds templates to any theme by default. The `pfbt_register_format_templates` filter now defaults to `false`; it gates the `get_block_templates` injection of the nine `single-format-*` templates and the "Default" pseudo-template, the lookup of those templates by id, and their automatic assignment when a format post is saved. Return `true` to keep the old behavior. The `register_block_template()` set stays behind the `pfbt_use_block_templates` option, also off by default.
+
+### Added
+
+- A "Side rule" block style variation for `core/quote` (`is-style-pfbt-quote`): a 4px solid left border in the quote's text color, with `spacing--medium` left padding (1.25rem when the theme has no `medium` preset). It replaces the global `core/quote` rule removed in #99 for themes that want it, and a plain quote keeps the theme's styling.
+
 ## [1.1.12] - 2026-11-13
 
 ### Fixed

@@ -289,8 +289,9 @@ add_filter( 'pfbt_enqueue_format_styles', '__return_false' );
 // no palette, so this filter is a no-op in 2.0 but kept for compat)
 add_filter( 'pfbt_merge_format_palette', '__return_false' );
 
-// Skip the plugin's get_block_templates filter additions (the
-// add_block_templates() body that registers single-format-* templates)
+// The plugin's get_block_templates additions (the single-format-*
+// templates) are off by default from 1.1.13. Returning false keeps them
+// off on older versions too; return true to turn them on.
 add_filter( 'pfbt_register_format_templates', '__return_false' );
 
 // Skip the opt-in block templates feature entirely

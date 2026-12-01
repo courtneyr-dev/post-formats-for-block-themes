@@ -133,6 +133,11 @@ class PFBT_Format_Styles {
 			return;
 		}
 
+		// Auto-assignment points posts at the format templates, so it runs only when they're served.
+		if ( ! self::format_templates_enabled() ) {
+			return;
+		}
+
 		// Check if user has manual override active
 		$has_manual_override = get_post_meta( $post->ID, '_pfbt_manual_template', true );
 
@@ -388,6 +393,34 @@ class PFBT_Format_Styles {
 	 * @since 1.0.0
 	 */
 	public static function register_block_styles() {
+		/*
+		 * Opt-in side rule for core/quote. A plain quote keeps the theme's
+		 * styling; only quotes that choose this variation get the rule.
+		 * The border uses the quote's own text color, so the variation
+		 * follows any theme palette and the author's text color.
+		 */
+		register_block_style(
+			'core/quote',
+			array(
+				'name'       => 'pfbt-quote',
+				'label'      => __( 'Side rule', 'post-formats-for-block-themes' ),
+				'style_data' => array(
+					'border'  => array(
+						'left' => array(
+							'width' => '4px',
+							'style' => 'solid',
+							'color' => 'currentcolor',
+						),
+					),
+					'spacing' => array(
+						'padding' => array(
+							'left' => 'var(--wp--preset--spacing--medium, 1.25rem)',
+						),
+					),
+				),
+			)
+		);
+
 		// Register styles for Post Template block (used in Query Loops).
 		register_block_style(
 			'core/post-template',
@@ -422,17 +455,42 @@ class PFBT_Format_Styles {
 	}
 
 	/**
+	 * Whether the format-template injection runs.
+	 *
+	 * Off by default: the plugin leaves the theme's template hierarchy
+	 * alone. A theme that wants the plugin's `single-format-*` templates
+	 * injected returns true. The v2 templates registered through
+	 * register_block_template() have their own opt-in
+	 * (`pfbt_use_block_templates`).
+	 *
+	 * @since 1.1.13
+	 *
+	 * @return bool
+	 */
+	public static function format_templates_enabled() {
+		/**
+		 * Whether to inject the plugin's `single` + format-specific templates.
+		 *
+		 * @since 1.2.4
+		 * @since 1.1.13 Defaults to false.
+		 *
+		 * @param bool $register Default false. Return true to add the
+		 *                       format templates to template queries,
+		 *                       serve them by id, and assign them on save.
+		 */
+		return (bool) apply_filters( 'pfbt_register_format_templates', false );
+	}
+
+	/**
 	 * Add format templates to the block templates list
 	 *
 	 * @since 1.0.0
 	 * @since 1.2.4 Added `pfbt_register_format_templates` filter for opt-out.
+	 * @since 1.1.13 Off by default. A theme opts in by returning true:
 	 *
-	 * Themes that ship their own `single` template + format-specific
-	 * styling can opt out by returning false:
+	 *     add_filter( 'pfbt_register_format_templates', '__return_true' );
 	 *
-	 *     add_filter( 'pfbt_register_format_templates', '__return_false' );
-	 *
-	 * Without opt-out this function does three things on every
+	 * With the opt-in this function does three things on every
 	 * `get_block_templates` query: (1) ensures `single` is in results
 	 * via `array_unshift` (which can outrank `front-page` / `page-X` /
 	 * `home` in the renderer's first-match resolution and cause non-post
@@ -451,17 +509,7 @@ class PFBT_Format_Styles {
 			return $query_result;
 		}
 
-		/**
-		 * Whether to register the plugin's `single` + format-specific templates.
-		 *
-		 * @since 1.2.4
-		 *
-		 * @param bool $register Default true. Return false to skip the
-		 *                       entire add_block_templates() body so the
-		 *                       theme's own template hierarchy is used
-		 *                       unmodified.
-		 */
-		if ( ! apply_filters( 'pfbt_register_format_templates', true ) ) {
+		if ( ! self::format_templates_enabled() ) {
 			return $query_result;
 		}
 
@@ -714,7 +762,7 @@ class PFBT_Format_Styles {
 		$slug = substr( $id, strpos( $id, '//' ) + 2 );
 
 		// Check if this is one of our format templates.
-		if ( strpos( $slug, 'single-format-' ) !== 0 ) {
+		if ( strpos( $slug, 'single-format-' ) !== 0 || ! self::format_templates_enabled() ) {
 			return $template;
 		}
 

@@ -174,7 +174,17 @@ function pfbt_install_format_template_warning_handler() {
 	$GLOBALS['pfbt_previous_error_handler'] = set_error_handler( 'pfbt_suppress_format_template_type_warning' );
 	return true;
 }
-add_action( 'after_setup_theme', 'pfbt_install_format_template_warning_handler', 0 );
+/**
+ * Install the warning handler after themes can opt in.
+ *
+ * @since 1.2.0
+ *
+ * @return void
+ */
+function pfbt_maybe_install_format_template_warning_handler() {
+	pfbt_install_format_template_warning_handler();
+}
+add_action( 'after_setup_theme', 'pfbt_maybe_install_format_template_warning_handler', 0 );
 
 /**
  * Load plugin text domain for translations

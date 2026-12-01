@@ -104,7 +104,7 @@ class Test_Template_Runtime_Hooks extends WP_UnitTestCase {
 	 * The handler isn't installed while the plugin file loads.
 	 */
 	public function test_handler_installs_after_themes_load() {
-		$this->assertNotFalse( has_action( 'after_setup_theme', 'pfbt_install_format_template_warning_handler' ) );
+		$this->assertNotFalse( has_action( 'after_setup_theme', 'pfbt_maybe_install_format_template_warning_handler' ) );
 		$this->assertDoesNotMatchRegularExpression(
 			'/^set_error_handler\(/m',
 			file_get_contents( PFBT_PLUGIN_DIR . 'post-formats-for-block-themes.php' ), // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents

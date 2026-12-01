@@ -1,0 +1,38 @@
+# Temporary: proves the lockfile change leaves the built assets byte-identical. Removed in the next commit.
+name: Build diff (temporary)
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build-diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Build with main's lockfile
+        run: |
+          git checkout -q origin/main -- package.json package-lock.json
+          npm ci
+          npm run build
+          mkdir -p "$RUNNER_TEMP/main" && cp -R build blocks/chatlog/build "$RUNNER_TEMP/main/"
+          echo "main tree vs committed:"; git status --porcelain -- build blocks/chatlog/build | wc -l
+          git checkout -q HEAD -- build blocks/chatlog/build package.json package-lock.json
+          rm -rf node_modules
+      - name: Build with this PR's lockfile
+        run: |
+          npm ci
+          npm run build
+          mkdir -p "$RUNNER_TEMP/pr" && cp -R build blocks/chatlog/build "$RUNNER_TEMP/pr/"
+          echo "PR build vs committed build/:"; git status --porcelain -- build blocks/chatlog/build
+      - name: Compare the two builds byte for byte
+        run: |
+          find "$RUNNER_TEMP/main" -type f | wc -l
+          find "$RUNNER_TEMP/pr" -type f | wc -l
+          diff -r "$RUNNER_TEMP/main" "$RUNNER_TEMP/pr" && echo "builds identical"
+          test "$(find "$RUNNER_TEMP/pr" -type f | wc -l)" -gt 0

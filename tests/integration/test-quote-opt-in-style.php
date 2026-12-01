@@ -49,13 +49,24 @@ class Test_Quote_Opt_In_Style extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Drop whitespace around declaration colons, so `prop: value` and
+	 * `prop:value` compare equal.
+	 *
+	 * @param string $css Stylesheet.
+	 * @return string
+	 */
+	private function normalize( $css ) {
+		return preg_replace( '/\s*:\s*/', ':', $css );
+	}
+
+	/**
 	 * Rules in a stylesheet whose selector targets core/quote.
 	 *
 	 * @param string $css Stylesheet.
 	 * @return string[] Rules, in source order.
 	 */
 	private function quote_rules( $css ) {
-		preg_match_all( '/[^{}]*\.wp-block-quote[^{}]*\{[^{}]*\}/', $css, $matches );
+		preg_match_all( '/[^{}]*\.wp-block-quote[^{}]*\{[^{}]*\}/', $this->normalize( $css ), $matches );
 		return array_map( 'trim', $matches[0] );
 	}
 
@@ -121,7 +132,7 @@ class Test_Quote_Opt_In_Style extends WP_UnitTestCase {
 
 		return array(
 			'html' => $html,
-			'css'  => is_array( $after ) ? implode( "\n", $after ) : '',
+			'css'  => is_array( $after ) ? $this->normalize( implode( "\n", $after ) ) : '',
 		);
 	}
 
@@ -141,7 +152,7 @@ class Test_Quote_Opt_In_Style extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'border-left-width:4px', $css );
 		$this->assertStringContainsString( 'border-left-style:solid', $css );
 		$this->assertStringContainsString( 'border-left-color:currentcolor', $css );
-		$this->assertMatchesRegularExpression( '/padding-left:\s*var\(--wp--preset--spacing--medium,\s*1\.25rem\)/', $css );
+		$this->assertMatchesRegularExpression( '/padding-left:var\(--wp--preset--spacing--medium,\s*1\.25rem\)/', $css );
 	}
 
 	/**

@@ -279,7 +279,8 @@ class PFBT_Repair_Tool {
 				$is_correct        = ! $is_plugin_template;
 			} else {
 				$expected_template = 'single-format-' . $format;
-				$is_correct        = $is_plugin_template && 'single-format-' . $format === substr( $current_template, (int) strrpos( '//' . $current_template, '//' ) );
+				$stored_slug       = substr( $current_template, (int) strrpos( '//' . $current_template, '//' ) );
+				$is_correct        = $is_plugin_template && $expected_template === $stored_slug;
 			}
 
 			if ( ! $is_correct ) {

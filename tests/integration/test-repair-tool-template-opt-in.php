@@ -79,7 +79,7 @@ class Test_Repair_Tool_Template_Opt_In extends WP_UnitTestCase {
 		$bare       = $this->post( 'aside', 'single-format-aside' );
 		$namespaced = $this->post( 'quote', 'post-formats-for-block-themes//single-format-quote' );
 
-		$issues = wp_list_pluck( $this->call( 'scan_templates' )['issues'], null, 'post_id' );
+		$issues = array_column( $this->call( 'scan_templates' )['issues'], null, 'post_id' );
 
 		$this->assertArrayHasKey( $bare, $issues );
 		$this->assertArrayHasKey( $namespaced, $issues );

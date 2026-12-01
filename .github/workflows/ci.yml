@@ -160,6 +160,8 @@ jobs:
         # core only accepts app passwords over Basic auth.
         run: |
           npx --yes @wordpress/env@latest run cli wp option update pfbt_feature_image_gallery_styles 1
+          # The quote side-rule spec runs on Twenty Twenty-Five and fails on any other theme.
+          npx --yes @wordpress/env@latest run cli bash -c 'wp theme is-installed twentytwentyfive || wp theme install twentytwentyfive; wp theme activate twentytwentyfive'
           npx --yes @wordpress/env@latest run cli wp user meta update admin wp_persisted_preferences '{"core/edit-post":{"welcomeGuide":false,"fullscreenMode":false},"core":{"welcomeGuide":false,"fullscreenMode":false,"enableChoosePatternModal":false}}' --format=json
           echo "WP_APP_PASSWORD=$(npx --yes @wordpress/env@latest run cli wp user application-password create admin e2e --porcelain)" >> "$GITHUB_ENV"
 

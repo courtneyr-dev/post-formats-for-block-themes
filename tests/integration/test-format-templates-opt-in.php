@@ -18,15 +18,25 @@
 class Test_Format_Templates_Opt_In extends WP_UnitTestCase {
 
 	/**
+	 * Stylesheet active before the case switched themes.
+	 *
+	 * @var string
+	 */
+	private $previous_theme;
+
+	/**
 	 * Run on Twenty Twenty-Five, a theme with no format templates of its own.
 	 */
 	public function set_up() {
 		parent::set_up();
+		$this->previous_theme = get_stylesheet();
 		$this->assertTrue(
 			wp_get_theme( 'twentytwentyfive' )->exists(),
 			'Twenty Twenty-Five must be installed in the test suite.'
 		);
 		switch_theme( 'twentytwentyfive' );
+		WP_Theme_JSON_Resolver::clean_cached_data();
+		wp_clean_theme_json_cache();
 	}
 
 	/**
@@ -36,6 +46,9 @@ class Test_Format_Templates_Opt_In extends WP_UnitTestCase {
 		remove_all_filters( 'pfbt_register_format_templates' );
 		delete_option( PFBT_Block_Templates::OPTION_KEY );
 		set_current_screen( 'front' );
+		switch_theme( $this->previous_theme );
+		WP_Theme_JSON_Resolver::clean_cached_data();
+		wp_clean_theme_json_cache();
 		parent::tear_down();
 	}
 

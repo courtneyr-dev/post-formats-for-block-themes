@@ -57,6 +57,7 @@ class Test_Quote_No_Global_Restyle extends WP_UnitTestCase {
 		if ( ! wp_get_theme( 'twentytwentyfive' )->exists() ) {
 			$this->markTestSkipped( 'Twenty Twenty-Five is not installed in this test suite.' );
 		}
+		$previous = get_stylesheet();
 		switch_theme( 'twentytwentyfive' );
 
 		$this->flush_theme_json();
@@ -66,6 +67,9 @@ class Test_Quote_No_Global_Restyle extends WP_UnitTestCase {
 		$this->flush_theme_json();
 		$without = $this->quote_rules( wp_get_global_stylesheet() );
 		add_filter( 'wp_theme_json_data_theme', array( 'PFBT_Format_Styles', 'merge_theme_json' ) );
+		$this->flush_theme_json();
+
+		switch_theme( $previous );
 		$this->flush_theme_json();
 
 		$this->assertNotEmpty( $without, 'Twenty Twenty-Five should style core/quote itself.' );

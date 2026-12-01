@@ -3,8 +3,10 @@
  * Quote styling is opt-in on any theme.
  *
  * On Twenty Twenty-Five a plain core/quote keeps exactly the theme's
- * rules, and the plugin's `pfbt-quote` block style variation paints the
- * side rule only on quotes that choose it.
+ * rules, and the plugin's `pfbt-quote` block style variation paints a
+ * side rule only on quotes that choose it. The rule uses logical
+ * properties, so it sits on the inline-start side in right-to-left
+ * languages too.
  *
  * @package PostFormatsBlockThemes
  * @covers PFBT_Format_Styles::register_block_styles
@@ -16,11 +18,27 @@
 class Test_Quote_Opt_In_Style extends WP_UnitTestCase {
 
 	/**
+	 * Stylesheet active before the case switched themes.
+	 *
+	 * @var string
+	 */
+	private $previous_theme;
+
+	/**
+	 * The styles registry the case started with.
+	 *
+	 * @var WP_Styles|null
+	 */
+	private $previous_styles;
+
+	/**
 	 * Run every case on Twenty Twenty-Five. A missing theme fails the test:
 	 * a skipped run would prove nothing.
 	 */
 	public function set_up() {
 		parent::set_up();
+		$this->previous_theme  = get_stylesheet();
+		$this->previous_styles = $GLOBALS['wp_styles'] ?? null;
 		$this->assertTrue(
 			wp_get_theme( 'twentytwentyfive' )->exists(),
 			'Twenty Twenty-Five must be installed in the test suite.'
@@ -30,12 +48,14 @@ class Test_Quote_Opt_In_Style extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Restore the variation if a case removed it, and drop cached styles.
+	 * Restore the variation, the theme and the styles registry.
 	 */
 	public function tear_down() {
 		if ( ! WP_Block_Styles_Registry::get_instance()->is_registered( 'core/quote', 'pfbt-quote' ) ) {
 			PFBT_Format_Styles::register_block_styles();
 		}
+		$GLOBALS['wp_styles'] = $this->previous_styles;
+		switch_theme( $this->previous_theme );
 		$this->flush_theme_json();
 		parent::tear_down();
 	}
@@ -49,8 +69,7 @@ class Test_Quote_Opt_In_Style extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Drop whitespace around declaration colons, so `prop: value` and
-	 * `prop:value` compare equal.
+	 * Drop whitespace around declaration colons.
 	 *
 	 * @param string $css Stylesheet.
 	 * @return string
@@ -60,27 +79,16 @@ class Test_Quote_Opt_In_Style extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Rules in a stylesheet whose selector targets core/quote.
-	 *
-	 * @param string $css Stylesheet.
-	 * @return string[] Rules, in source order.
-	 */
-	private function quote_rules( $css ) {
-		preg_match_all( '/[^{}]*\.wp-block-quote[^{}]*\{[^{}]*\}/', $this->normalize( $css ), $matches );
-		return array_map( 'trim', $matches[0] );
-	}
-
-	/**
 	 * Rules that target core/quote without any block style variation class.
 	 *
 	 * @param string $css Stylesheet.
 	 * @return string[] Rules.
 	 */
 	private function plain_quote_rules( $css ) {
+		preg_match_all( '/[^{}]*\.wp-block-quote[^{}]*\{[^{}]*\}/', $this->normalize( $css ), $matches );
 		$rules = array();
-		foreach ( $this->quote_rules( $css ) as $rule ) {
-			$selector = substr( $rule, 0, strpos( $rule, '{' ) );
-			if ( false === strpos( $selector, 'is-style-' ) ) {
+		foreach ( array_map( 'trim', $matches[0] ) as $rule ) {
+			if ( false === strpos( substr( $rule, 0, strpos( $rule, '{' ) ), 'is-style-' ) ) {
 				$rules[] = $rule;
 			}
 		}
@@ -88,17 +96,83 @@ class Test_Quote_Opt_In_Style extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The variation exists for core/quote on a default install.
+	 * Inline CSS core attaches to any style handle for registered block styles.
+	 *
+	 * @return string
 	 */
-	public function test_pfbt_quote_variation_is_registered() {
-		$this->assertTrue(
-			WP_Block_Styles_Registry::get_instance()->is_registered( 'core/quote', 'pfbt-quote' ),
-			'core/quote has no pfbt-quote block style variation.'
-		);
+	private function enqueued_block_style_css() {
+		$GLOBALS['wp_styles'] = new WP_Styles();
+		enqueue_block_styles_assets();
+		$css = '';
+		foreach ( wp_styles()->registered as $handle => $dep ) {
+			$after = wp_styles()->get_data( $handle, 'after' );
+			if ( is_array( $after ) ) {
+				$css .= implode( "\n", $after ) . "\n";
+			}
+		}
+		return $this->normalize( $css );
 	}
 
 	/**
-	 * A plain quote's CSS is the theme's own, with or without the variation.
+	 * The variation's registry entry.
+	 *
+	 * @return array
+	 */
+	private function variation() {
+		$styles = WP_Block_Styles_Registry::get_instance()->get_registered_styles_for_block( 'core/quote' );
+		$this->assertArrayHasKey( 'pfbt-quote', $styles, 'core/quote has no pfbt-quote block style variation.' );
+		return $styles['pfbt-quote'];
+	}
+
+	/**
+	 * The label names the plugin and collides with no other quote style's label.
+	 */
+	public function test_label_does_not_collide() {
+		$label = strtolower( $this->variation()['label'] );
+
+		$others = array();
+		foreach ( include PFBT_PLUGIN_DIR . 'includes/definitions/quote-style-variations.php' as $definition ) {
+			$others[] = strtolower( $definition['label'] );
+		}
+		foreach ( WP_Block_Styles_Registry::get_instance()->get_registered_styles_for_block( 'core/quote' ) as $name => $style ) {
+			if ( 'pfbt-quote' !== $name ) {
+				$others[] = strtolower( $style['label'] );
+			}
+		}
+
+		$this->assertNotContains( $label, $others );
+		$this->assertStringContainsString( 'plugin', $label );
+	}
+
+	/**
+	 * The rule uses logical properties only, so RTL gets it on the right.
+	 */
+	public function test_side_rule_uses_logical_properties() {
+		$css = $this->normalize( (string) ( $this->variation()['inline_style'] ?? '' ) );
+
+		$this->assertStringContainsString( '.wp-block-quote.is-style-pfbt-quote', $css );
+		$this->assertStringContainsString( 'border-inline-start:4px solid currentcolor', $css );
+		$this->assertMatchesRegularExpression( '/padding-inline-start:var\(--wp--preset--spacing--medium,\s*1\.25rem\)/', $css );
+		$this->assertDoesNotMatchRegularExpression( '/(border|padding)-(left|right)/', $css );
+	}
+
+	/**
+	 * Core prints the rule, and every selector it prints is scoped to the variation.
+	 */
+	public function test_enqueued_rule_is_scoped_to_the_variation() {
+		$css = $this->enqueued_block_style_css();
+
+		$this->assertStringContainsString( 'border-inline-start:4px solid currentcolor', $css );
+		preg_match_all( '/([^{}]*)\{[^{}]*border-inline-start:4px solid currentcolor[^{}]*\}/', $css, $m );
+		foreach ( $m[1] as $selector ) {
+			foreach ( array_map( 'trim', explode( ',', $selector ) ) as $part ) {
+				$this->assertStringContainsString( '.is-style-pfbt-quote', $part );
+			}
+		}
+	}
+
+	/**
+	 * A plain quote's theme CSS is identical with or without the variation.
 	 */
 	public function test_plain_quote_has_no_plugin_border() {
 		$with = $this->plain_quote_rules( wp_get_global_stylesheet() );
@@ -111,71 +185,16 @@ class Test_Quote_Opt_In_Style extends WP_UnitTestCase {
 		$this->assertSame( $without, $with );
 		foreach ( $with as $rule ) {
 			$this->assertStringNotContainsString( 'border-left-width:4px', $rule );
+			$this->assertStringNotContainsString( 'border-inline-start:4px', $rule );
 		}
 	}
 
 	/**
-	 * Render one quote block and return its HTML and the variation CSS it added.
-	 *
-	 * Core prints block style variation CSS per rendered block, scoped to
-	 * a unique instance class (is-style-{name}--{n}) on that block.
-	 *
-	 * @param string $class_name Block className attribute, or '' for none.
-	 * @return array{html: string, css: string}
+	 * Without the variation, nothing prints the side rule.
 	 */
-	private function render_quote( $class_name ) {
-		$GLOBALS['wp_styles'] = new WP_Styles();
-		$attrs                = $class_name ? ' ' . wp_json_encode( array( 'className' => $class_name ) ) : '';
-		$classes              = trim( 'wp-block-quote ' . $class_name );
-		$html                 = do_blocks( "<!-- wp:quote{$attrs} --><blockquote class=\"{$classes}\"><!-- wp:paragraph --><p>Quoted.</p><!-- /wp:paragraph --></blockquote><!-- /wp:quote -->" );
-		$after                = wp_styles()->get_data( 'block-style-variation-styles', 'after' );
-
-		return array(
-			'html' => $html,
-			'css'  => is_array( $after ) ? $this->normalize( implode( "\n", $after ) ) : '',
-		);
-	}
-
-	/**
-	 * A rendered quote that opts in gets the 4px side rule and its padding,
-	 * scoped to that quote's own instance class.
-	 */
-	public function test_opt_in_quote_paints_side_rule() {
-		$out = $this->render_quote( 'is-style-pfbt-quote' );
-
-		$this->assertSame( 1, preg_match( '/\bis-style-pfbt-quote--\d+\b/', $out['html'], $m ), 'The rendered quote carries no pfbt-quote instance class.' );
-		$instance = $m[0];
-
-		preg_match_all( '/[^{}]*\.' . preg_quote( $instance, '/' ) . '(?![\w-])[^{}]*\{[^{}]*\}/', $out['css'], $rules );
-		$this->assertNotEmpty( $rules[0], "No CSS rule targets .{$instance}." );
-		$css = implode( "\n", $rules[0] );
-		$this->assertStringContainsString( 'border-left-width:4px', $css );
-		$this->assertStringContainsString( 'border-left-style:solid', $css );
-		$this->assertStringContainsString( 'border-left-color:currentcolor', $css );
-		$this->assertMatchesRegularExpression( '/padding-left:var\(--wp--preset--spacing--medium,\s*1\.25rem\)/', $css );
-	}
-
-	/**
-	 * A rendered plain quote gets no instance class and no variation CSS.
-	 */
-	public function test_rendered_plain_quote_gets_no_variation_css() {
-		$out = $this->render_quote( '' );
-
-		$this->assertStringNotContainsString( 'is-style-', $out['html'] );
-		$this->assertSame( '', $out['css'] );
-	}
-
-	/**
-	 * Without the variation, an opted-in quote gets no side rule: the CSS
-	 * is the variation's, not leftover theme data.
-	 */
-	public function test_opt_in_css_disappears_with_the_variation() {
+	public function test_rule_disappears_with_the_variation() {
 		unregister_block_style( 'core/quote', 'pfbt-quote' );
-		$this->flush_theme_json();
 
-		$out = $this->render_quote( 'is-style-pfbt-quote' );
-
-		$this->assertStringNotContainsString( 'border-left-width:4px', $out['css'] );
-		$this->assertDoesNotMatchRegularExpression( '/is-style-pfbt-quote--\d+/', $out['html'] );
+		$this->assertStringNotContainsString( 'is-style-pfbt-quote', $this->enqueued_block_style_css() );
 	}
 }

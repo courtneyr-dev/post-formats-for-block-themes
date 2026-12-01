@@ -24,6 +24,13 @@ class Test_Format_Template_Resolution extends WP_UnitTestCase {
 	private $previous_theme;
 
 	/**
+	 * Theme features before the case added block-template support.
+	 *
+	 * @var array
+	 */
+	private $previous_features;
+
+	/**
 	 * Run on Twenty Twenty-Five.
 	 */
 	public function set_up() {
@@ -33,6 +40,10 @@ class Test_Format_Template_Resolution extends WP_UnitTestCase {
 		switch_theme( 'twentytwentyfive' );
 		WP_Theme_JSON_Resolver::clean_cached_data();
 		wp_clean_theme_json_cache();
+		// Core adds this on after_setup_theme for block themes; switch_theme() in a test doesn't rerun it.
+		$this->previous_features = $GLOBALS['_wp_theme_features'] ?? array();
+		add_theme_support( 'block-templates' );
+		$this->assertTrue( wp_is_block_theme(), 'Twenty Twenty-Five should be a block theme.' );
 	}
 
 	/**
@@ -41,6 +52,7 @@ class Test_Format_Template_Resolution extends WP_UnitTestCase {
 	public function tear_down() {
 		remove_all_filters( 'pfbt_register_format_templates' );
 		unset( $GLOBALS['_wp_current_template_id'], $GLOBALS['_wp_current_template_content'] );
+		$GLOBALS['_wp_theme_features'] = $this->previous_features;
 		switch_theme( $this->previous_theme );
 		WP_Theme_JSON_Resolver::clean_cached_data();
 		wp_clean_theme_json_cache();

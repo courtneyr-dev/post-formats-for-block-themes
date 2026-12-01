@@ -18,7 +18,7 @@ class Test_Repair_Admin_Review extends WP_UnitTestCase {
 	 *
 	 * @return DOMXPath Page markup.
 	 */
-	private function render_page() {
+	private function render_page( $template_only = false ) {
 		$template = PFBT_PLUGIN_DIR . 'templates/repair-tool-page.php';
 		$this->assertFileExists( $template );
 
@@ -53,6 +53,12 @@ class Test_Repair_Admin_Review extends WP_UnitTestCase {
 				),
 			),
 		);
+
+		if ( $template_only ) {
+			$scan_results['correct']        = 2;
+			$scan_results['mismatch_count'] = 0;
+			$scan_results['mismatches']     = array();
+		}
 
 		ob_start();
 		include $template;
@@ -94,7 +100,17 @@ class Test_Repair_Admin_Review extends WP_UnitTestCase {
 		$xpath = $this->render_page();
 		$note  = $xpath->query( '//div[contains(@class,"pfbt-mismatches")]//p[contains(@class,"description")]' );
 		$this->assertSame( 1, $note->length, 'the mismatches table has a note' );
-		$this->assertStringContainsString( 'Dry run applies only to Apply all suggestions', $this->text( $note->item( 0 ) ) );
+		$this->assertSame( "Each row's Apply button changes its post right away. Dry run applies only to Apply all suggestions.", $this->text( $note->item( 0 ) ) );
+	}
+
+	public function test_template_only_repair_says_fix_saves_right_away() {
+		$xpath = $this->render_page( true );
+		$this->assertSame( 0, $xpath->query( '//div[contains(@class,"pfbt-mismatches")]' )->length, 'precondition: no format mismatches' );
+		$this->assertSame( 1, $xpath->query( '//div[contains(@class,"pfbt-template-issues")]//tbody//button' )->length, 'precondition: one Fix button' );
+
+		$note = $xpath->query( '//div[contains(@class,"pfbt-template-issues")]/p[contains(@class,"description")]' );
+		$this->assertSame( 1, $note->length, 'the template issues table has a note' );
+		$this->assertSame( "Each row's Fix button changes its post's template right away.", $this->text( $note->item( 0 ) ) );
 	}
 
 	public function test_no_dashicons_inline_hex_or_style_block() {

@@ -14,6 +14,24 @@ const { test, expect } = require( '@playwright/test' );
 
 const TITLE = `Repair review ${ Date.now() }`;
 
+/**
+ * Fail if any <style> in the document, head included, carries plugin
+ * rules, or if the enqueued admin stylesheet is missing.
+ *
+ * @param {import('@playwright/test').Page} page Page.
+ */
+async function expectNoPluginInlineStyles( page ) {
+	const inline = await page.evaluate( () =>
+		Array.from( document.querySelectorAll( 'style' ) )
+			.map( ( el ) => el.textContent )
+			.filter( ( css ) => /pfbt/.test( css ) )
+	);
+	expect( inline, 'no inline <style> with plugin rules' ).toEqual( [] );
+	await expect(
+		page.locator( 'link[rel="stylesheet"][href*="styles/admin.css"]' )
+	).toHaveCount( 1 );
+}
+
 test.describe( 'Post Format Repair admin review', () => {
 	let apiContext;
 	let postId;
@@ -66,6 +84,7 @@ test.describe( 'Post Format Repair admin review', () => {
 			wrap.getByRole( 'heading', {
 				level: 1,
 				name: 'Post format repair tool',
+				exact: true,
 			} )
 		).toBeVisible();
 
@@ -78,7 +97,9 @@ test.describe( 'Post Format Repair admin review', () => {
 		await expect( apply ).toHaveCount( 1 );
 		await expect(
 			wrap.locator( '.pfbt-mismatches > p.description' )
-		).toContainText( 'Dry run applies only to Apply all suggestions' );
+		).toHaveText(
+			"Each row's Apply button changes its post right away. Dry run applies only to Apply all suggestions."
+		);
 
 		for ( const name of [
 			'Scan results',
@@ -99,6 +120,19 @@ test.describe( 'Post Format Repair admin review', () => {
 		).toHaveCount( 1 );
 
 		await expect( wrap.locator( '.dashicons' ) ).toHaveCount( 0 );
-		await expect( wrap.locator( 'style' ) ).toHaveCount( 0 );
+		await expectNoPluginInlineStyles( page );
+	} );
+
+	test( 'settings screen loads the admin stylesheet and prints no inline styles', async ( {
+		page,
+	} ) => {
+		const response = await page.goto(
+			'/wp-admin/options-general.php?page=pfbt-settings'
+		);
+		expect( response.status() ).toBe( 200 );
+		await expect(
+			page.locator( '.pfbt-icon-set-option' ).first()
+		).toBeVisible();
+		await expectNoPluginInlineStyles( page );
 	} );
 } );

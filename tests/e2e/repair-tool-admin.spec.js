@@ -77,7 +77,7 @@ test.describe( 'Post Format Repair admin review', () => {
 		// collapse the Action column behind its row toggle.
 		await expect( apply ).toHaveCount( 1 );
 		await expect(
-			wrap.locator( '.pfbt-mismatches .description' )
+			wrap.locator( '.pfbt-mismatches > p.description' )
 		).toContainText( 'Dry run applies only to Apply all suggestions' );
 
 		for ( const name of [

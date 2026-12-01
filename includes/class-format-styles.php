@@ -212,9 +212,6 @@ class PFBT_Format_Styles {
 	 * @param mixed  $meta_value Meta value.
 	 */
 	public static function watch_template_meta_changes( $meta_id, $object_id, $meta_key, $meta_value ) {
-		if ( ! self::format_templates_enabled() ) {
-			return;
-		}
 		if ( '_wp_page_template' === $meta_key ) {
 			$post = get_post( $object_id );
 			if ( $post && 'post' === $post->post_type ) {

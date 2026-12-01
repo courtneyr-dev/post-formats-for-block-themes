@@ -194,6 +194,14 @@ class Test_Core_Abilities extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Remove the template opt-in the template-slug cases add.
+	 */
+	public function tear_down() {
+		remove_filter( 'pfbt_register_format_templates', '__return_true' );
+		parent::tear_down();
+	}
+
+	/**
 	 * Test core abilities is singleton
 	 */
 	public function test_singleton_instance() {

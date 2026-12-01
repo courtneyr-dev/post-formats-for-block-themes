@@ -164,6 +164,7 @@ class Test_Quote_Opt_In_Style extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( 'border-inline-start:4px solid currentcolor', $css );
 		preg_match_all( '/([^{}]*)\{[^{}]*border-inline-start:4px solid currentcolor[^{}]*\}/', $css, $m );
+		$this->assertNotEmpty( $m[1], 'No enqueued rule carries the side rule.' );
 		foreach ( $m[1] as $selector ) {
 			foreach ( array_map( 'trim', explode( ',', $selector ) ) as $part ) {
 				$this->assertStringContainsString( '.is-style-pfbt-quote', $part );
@@ -172,9 +173,10 @@ class Test_Quote_Opt_In_Style extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A plain quote's theme CSS is identical with or without the variation.
+	 * Twenty Twenty-Five's own core/quote rules in the global stylesheet are
+	 * the same with the variation registered and unregistered.
 	 */
-	public function test_plain_quote_has_no_plugin_border() {
+	public function test_theme_quote_rules_unchanged_by_the_variation() {
 		$with = $this->plain_quote_rules( wp_get_global_stylesheet() );
 
 		unregister_block_style( 'core/quote', 'pfbt-quote' );
@@ -187,6 +189,41 @@ class Test_Quote_Opt_In_Style extends WP_UnitTestCase {
 			$this->assertStringNotContainsString( 'border-left-width:4px', $rule );
 			$this->assertStringNotContainsString( 'border-inline-start:4px', $rule );
 		}
+	}
+
+	/**
+	 * No block-style CSS core enqueues reaches a plain quote: every rule
+	 * that names core/quote is scoped to a variation class on every
+	 * selector, whatever it declares.
+	 */
+	public function test_enqueued_block_style_css_never_targets_a_plain_quote() {
+		$css = $this->enqueued_block_style_css();
+		preg_match_all( '/([^{}]*)\{[^{}]*\}/', $css, $m );
+		$quote_selectors = array_filter(
+			$m[1],
+			function ( $selector ) {
+				return false !== strpos( $selector, 'wp-block-quote' );
+			}
+		);
+
+		$this->assertNotEmpty( $quote_selectors, 'No enqueued block-style rule names core/quote.' );
+		foreach ( $quote_selectors as $selector ) {
+			foreach ( array_map( 'trim', explode( ',', $selector ) ) as $part ) {
+				if ( false !== strpos( $part, 'wp-block-quote' ) ) {
+					$this->assertStringContainsString( '.is-style-', $part, "Unscoped quote rule: {$part}" );
+				}
+			}
+		}
+	}
+
+	/**
+	 * The variation also resets the other sides, so an RTL quote shows one rule.
+	 */
+	public function test_side_rule_resets_other_border_widths() {
+		$css = $this->normalize( (string) ( $this->variation()['inline_style'] ?? '' ) );
+
+		$this->assertMatchesRegularExpression( '/border-width:0[;}]/', $css );
+		$this->assertGreaterThan( strpos( $css, 'border-width:0' ), strpos( $css, 'border-inline-start:4px' ), 'border-inline-start must follow the reset.' );
 	}
 
 	/**

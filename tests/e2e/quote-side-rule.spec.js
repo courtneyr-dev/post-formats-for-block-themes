@@ -8,8 +8,8 @@
  * rule is on the inline-start side, so with dir="rtl" it moves to the
  * right edge.
  *
- * CI activates Twenty Twenty-Five before the suite; the spec fails if
- * another theme is active.
+ * The spec activates Twenty Twenty-Five in beforeAll and restores the
+ * previous theme in afterAll; it fails if the switch doesn't take.
  *
  * @package PostFormatsForBlockThemes
  */
@@ -19,6 +19,23 @@ const { test, expect } = require("@playwright/test");
 test.use({ baseURL: process.env.WP_BASE_URL || "http://localhost:8888" });
 
 const AUTHOR_COLOR = "rgb(122, 31, 92)";
+
+/** Activate a theme through its admin link, which carries the nonce. */
+async function activateTheme(browser, stylesheet) {
+  const context = await browser.newContext({
+    baseURL: process.env.WP_BASE_URL || "http://localhost:8888",
+    storageState: require("path").join(__dirname, "..", ".auth", "admin.json"),
+  });
+  const page = await context.newPage();
+  await page.goto("/wp-admin/themes.php");
+  const href = await page
+    .locator(`a[href*="action=activate"][href*="stylesheet=${stylesheet}"]`)
+    .first()
+    .getAttribute("href");
+  expect(href, `no activate link for ${stylesheet}`).toBeTruthy();
+  await page.goto(href);
+  await context.close();
+}
 const quote = (attrs, cls, style, text) =>
   `<!-- wp:quote ${JSON.stringify(attrs)} --><blockquote class="${cls}"${style}><!-- wp:paragraph --><p>${text}</p><!-- /wp:paragraph --></blockquote><!-- /wp:quote -->`;
 const CONTENT =
@@ -55,8 +72,9 @@ test.describe("Quote side rule", () => {
   let api;
   let postId = 0;
   let link = "";
+  let previousTheme = "";
 
-  test.beforeAll(async ({ playwright }) => {
+  test.beforeAll(async ({ playwright, browser }) => {
     api = await playwright.request.newContext({
       baseURL: process.env.WP_BASE_URL || "http://localhost:8888",
       storageState: { cookies: [], origins: [] },
@@ -64,9 +82,16 @@ test.describe("Quote side rule", () => {
         Authorization: `Basic ${Buffer.from(`admin:${process.env.WP_APP_PASSWORD || "password"}`).toString("base64")}`,
       },
     });
-    const themes = await api.get("/wp-json/wp/v2/themes?status=active");
-    expect(themes.ok()).toBeTruthy();
-    expect((await themes.json()).map((t) => t.stylesheet)).toEqual(["twentytwentyfive"]);
+    const active = async () => {
+      const res = await api.get("/wp-json/wp/v2/themes?status=active");
+      expect(res.ok()).toBeTruthy();
+      return (await res.json()).map((t) => t.stylesheet);
+    };
+    previousTheme = (await active())[0];
+    if (previousTheme !== "twentytwentyfive") {
+      await activateTheme(browser, "twentytwentyfive");
+    }
+    expect(await active()).toEqual(["twentytwentyfive"]);
 
     const res = await api.post("/wp-json/wp/v2/posts", {
       data: { title: "E2E quote side rule", status: "publish", content: CONTENT },
@@ -77,9 +102,12 @@ test.describe("Quote side rule", () => {
     link = post.link;
   });
 
-  test.afterAll(async () => {
+  test.afterAll(async ({ browser }) => {
     if (postId) {
       await api.delete(`/wp-json/wp/v2/posts/${postId}?force=true`);
+    }
+    if (previousTheme && previousTheme !== "twentytwentyfive") {
+      await activateTheme(browser, previousTheme);
     }
     await api.dispose();
   });
@@ -105,11 +133,12 @@ test.describe("Quote side rule", () => {
         expect(q.startStyle, `${label} ${q.text}`).toBe("solid");
         expect(q.startColor, `${label} ${q.text}: border follows text color`).toBe(q.color);
         expect(q.leftWidth, `${label} ${q.text}: LTR rule on the left`).toBe("4px");
+        expect(q.rightWidth, `${label} ${q.text}: LTR shows one rule`).toBe("0px");
       }
       expect(ltr[1].color, `${label}: author color applies`).toBe(AUTHOR_COLOR);
       for (const q of rtl) {
         expect(q.rightWidth, `${label} ${q.text}: RTL rule on the right`).toBe("4px");
-        expect(q.leftWidth, `${label} ${q.text}: RTL rule leaves the left`).not.toBe("4px");
+        expect(q.leftWidth, `${label} ${q.text}: RTL shows one rule, not the theme's left border too`).toBe("0px");
       }
     }
 

@@ -101,7 +101,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<h2><?php esc_html_e( 'Detected mismatches', 'post-formats-for-block-themes' ); ?></h2>
 
 			<p class="description">
-				<?php esc_html_e( 'Apply changes that post right away. Dry run applies only to Apply all suggestions.', 'post-formats-for-block-themes' ); ?>
+				<?php esc_html_e( "Each row's Apply button changes its post right away. Dry run applies only to Apply all suggestions.", 'post-formats-for-block-themes' ); ?>
 			</p>
 
 			<table class="wp-list-table widefat striped table-view-list">
@@ -149,13 +149,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 									<input type="hidden" name="format" value="<?php echo esc_attr( $pfbt_mismatch['suggested_format'] ); ?>" />
 									<input type="hidden" name="pfbt_dry_run" value="0" />
 									<button type="submit" class="button button-small">
-										<?php esc_html_e( 'Apply', 'post-formats-for-block-themes' ); ?>
-										<span class="screen-reader-text">
-											<?php
-											/* translators: 1: Suggested post format. 2: Post title. 3: Post ID. */
-											echo esc_html( sprintf( __( '%1$s format to %2$s (ID %3$d)', 'post-formats-for-block-themes' ), get_post_format_string( $pfbt_mismatch['suggested_format'] ), $pfbt_mismatch['post_title'] ? $pfbt_mismatch['post_title'] : __( '(no title)', 'post-formats-for-block-themes' ), $pfbt_mismatch['post_id'] ) );
-											?>
-										</span>
+										<?php
+										echo wp_kses(
+											sprintf(
+												/* translators: Visible label "Apply", then screen-reader text. 1: Suggested post format. 2: Post title. 3: Post ID. */
+												__( 'Apply<span class="screen-reader-text"> %1$s format to %2$s (ID %3$d)</span>', 'post-formats-for-block-themes' ),
+												esc_html( get_post_format_string( $pfbt_mismatch['suggested_format'] ) ),
+												esc_html( $pfbt_mismatch['post_title'] ? $pfbt_mismatch['post_title'] : __( '(no title)', 'post-formats-for-block-themes' ) ),
+												(int) $pfbt_mismatch['post_id']
+											),
+											array( 'span' => array( 'class' => true ) )
+										);
+										?>
 									</button>
 								</form>
 							</td>
@@ -255,6 +260,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<div class="pfbt-template-issues" style="margin-top: 30px;">
 				<h3><?php esc_html_e( 'Template issues', 'post-formats-for-block-themes' ); ?></h3>
 
+				<p class="description">
+					<?php esc_html_e( "Each row's Fix button changes its post's template right away.", 'post-formats-for-block-themes' ); ?>
+				</p>
+
 				<table class="wp-list-table widefat striped table-view-list">
 					<thead>
 						<tr>
@@ -299,13 +308,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 										<input type="hidden" name="post_id" value="<?php echo esc_attr( $pfbt_issue['post_id'] ); ?>" />
 										<input type="hidden" name="format" value="<?php echo esc_attr( $pfbt_issue['format'] ); ?>" />
 										<button type="submit" class="button button-small">
-											<?php esc_html_e( 'Fix', 'post-formats-for-block-themes' ); ?>
-											<span class="screen-reader-text">
-												<?php
-												/* translators: 1: Post title. 2: Post ID. */
-												echo esc_html( sprintf( __( 'template for %1$s (ID %2$d)', 'post-formats-for-block-themes' ), $pfbt_issue['post_title'] ? $pfbt_issue['post_title'] : __( '(no title)', 'post-formats-for-block-themes' ), $pfbt_issue['post_id'] ) );
-												?>
-											</span>
+											<?php
+											echo wp_kses(
+												sprintf(
+													/* translators: Visible label "Fix", then screen-reader text. 1: Post title. 2: Post ID. */
+													__( 'Fix<span class="screen-reader-text"> template for %1$s (ID %2$d)</span>', 'post-formats-for-block-themes' ),
+													esc_html( $pfbt_issue['post_title'] ? $pfbt_issue['post_title'] : __( '(no title)', 'post-formats-for-block-themes' ) ),
+													(int) $pfbt_issue['post_id']
+												),
+												array( 'span' => array( 'class' => true ) )
+											);
+											?>
 										</button>
 									</form>
 								</td>

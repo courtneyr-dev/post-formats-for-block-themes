@@ -135,23 +135,6 @@ class PFBT_Settings_Page {
 			<?php endforeach; ?>
 		</fieldset>
 
-		<style>
-			.pfbt-icon-set-picker { display: flex; flex-direction: column; gap: 0.75rem; max-width: 720px; }
-			.pfbt-icon-set-option { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1rem; border: 2px solid #c3c4c7; border-radius: 6px; cursor: pointer; background: #fff; }
-			.pfbt-icon-set-option.is-selected { border-color: #2271b1; background: #f6f7f7; }
-			.pfbt-icon-set-option:focus-within { outline: 3px solid #2271b1; outline-offset: 2px; }
-			.pfbt-icon-set-option__label { font-weight: 600; min-width: 12rem; }
-			.pfbt-icon-set-option__preview { display: flex; flex-wrap: wrap; gap: 0.4rem; color: #1d2327; flex: 1; }
-			.pfbt-icon-set-option__preview svg { flex-shrink: 0; }
-			.pfbt-icon-set-option input[type="radio"] { flex-shrink: 0; }
-			@media (prefers-reduced-motion: no-preference) {
-				.pfbt-icon-set-option { transition: border-color 0.15s ease, background 0.15s ease; }
-			}
-			@media (prefers-contrast: more) {
-				.pfbt-icon-set-option { border-width: 3px; }
-				.pfbt-icon-set-option.is-selected { border-color: #000; background: #fff; }
-			}
-		</style>
 		<?php
 	}
 

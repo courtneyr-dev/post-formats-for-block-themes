@@ -26,6 +26,23 @@ if ( ! defined( 'PFBT_CHATLOG_VERSION' ) ) {
 if ( ! defined( 'PFBT_CHATLOG_PLUGIN_DIR' ) ) {
 	define( 'PFBT_CHATLOG_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 }
+/**
+ * Version a built Chat Log asset by its content.
+ *
+ * The block's CSS changes between plugin releases (#102, #103), and a
+ * fixed version kept browsers and CDNs on the old file. The first eight
+ * hex characters of the file's MD5 change exactly when its bytes do.
+ *
+ * @since 1.2.0
+ *
+ * @param string $relative Path under blocks/chatlog/, such as build/style-index.css.
+ * @return string Version for wp_register_style().
+ */
+function pfbt_chatlog_asset_version( $relative ) {
+	$file = __DIR__ . '/' . $relative;
+	return PFBT_CHATLOG_VERSION . ( is_readable( $file ) ? '.' . substr( (string) md5_file( $file ), 0, 8 ) : '' );
+}
+
 if ( ! defined( 'PFBT_CHATLOG_PLUGIN_URL' ) ) {
 	define( 'PFBT_CHATLOG_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 }
@@ -98,7 +115,7 @@ if ( ! function_exists( 'chatlog_register_block' ) ) {
 			'chatlog-block-editor',
 			PFBT_CHATLOG_PLUGIN_URL . 'build/index.css',
 			array( 'wp-edit-blocks' ),
-			PFBT_CHATLOG_VERSION
+			pfbt_chatlog_asset_version( 'build/index.css' )
 		);
 
 		// Register frontend styles.
@@ -106,7 +123,7 @@ if ( ! function_exists( 'chatlog_register_block' ) ) {
 			'chatlog-block-style',
 			PFBT_CHATLOG_PLUGIN_URL . 'build/style-index.css',
 			array(),
-			PFBT_CHATLOG_VERSION
+			pfbt_chatlog_asset_version( 'build/style-index.css' )
 		);
 
 		// Register the block.

@@ -171,7 +171,7 @@ class PFBT_Core_Abilities {
 			);
 
 			if ( $include_templates ) {
-				$item['template'] = 'single-format-' . $slug;
+				$item['template'] = PFBT_Format_Styles::format_templates_enabled() ? 'single-format-' . $slug : '';
 				$item['pattern']  = $format['pattern_name'];
 			}
 
@@ -261,7 +261,7 @@ class PFBT_Core_Abilities {
 
 		$result = array(
 			'format'        => $format_slug,
-			'template_slug' => 'single-format-' . $format_slug,
+			'template_slug' => PFBT_Format_Styles::format_templates_enabled() ? 'single-format-' . $format_slug : '',
 			'pattern_name'  => $format['pattern_name'],
 			'first_block'   => $format['first_block'],
 		);
@@ -606,7 +606,7 @@ class PFBT_Core_Abilities {
 			'format'        => $format_slug,
 			'format_name'   => $format ? $format['name'] : $format_slug,
 			'manually_set'  => $manually_set,
-			'template_slug' => 'single-format-' . $format_slug,
+			'template_slug' => PFBT_Format_Styles::format_templates_enabled() ? 'single-format-' . $format_slug : '',
 		);
 	}
 

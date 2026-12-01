@@ -289,8 +289,9 @@ add_filter( 'pfbt_enqueue_format_styles', '__return_false' );
 // no palette, so this filter is a no-op in 2.0 but kept for compat)
 add_filter( 'pfbt_merge_format_palette', '__return_false' );
 
-// Skip the plugin's get_block_templates filter additions (the
-// add_block_templates() body that registers single-format-* templates)
+// The plugin's get_block_templates additions (the single-format-*
+// templates) are off by default from 1.2.0. Returning false keeps them
+// off on older versions too; return true to turn them on.
 add_filter( 'pfbt_register_format_templates', '__return_false' );
 
 // Skip the opt-in block templates feature entirely
@@ -322,3 +323,7 @@ Sites that customized via the old token names need to rename to the new ones. Si
 - Token reference: [`/docs/DESIGN-TOKENS.md`](/post-formats-for-block-themes/design-tokens/)
 - Filters and actions: [`/docs/HOOKS-REFERENCE.md`](/post-formats-for-block-themes/hooks-reference/)
 - Layout reference: [Twenty Thirteen content-{format}.php](https://themes.trac.wordpress.org/log/twentythirteen)
+
+## Overriding the "Side rule (plugin)" quote style
+
+The Quote block's "Side rule (plugin)" style (`is-style-pfbt-quote`) prints `.wp-block-quote.is-style-pfbt-quote { border-width: 0; border-inline-start: 4px solid currentcolor; padding-inline-start: var(--wp--preset--spacing--medium, 1.25rem); }`. Its specificity is (0,2,0), above theme.json's `:root :where()` rules, so theme.json can't restyle it. Override it in CSS with a more specific selector, for example `body .wp-block-quote.is-style-pfbt-quote`. Core prints the rule with the block library styles on every page that loads them, whether or not a quote uses the style.

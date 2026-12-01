@@ -251,8 +251,10 @@ class PFBT_Repair_Tool {
 			'post_status'    => array( 'publish', 'draft', 'future', 'pending', 'private' ),
 		);
 
-		$posts         = get_posts( $args );
-		$issues        = array();
+		$posts             = get_posts( $args );
+		$templates_enabled = PFBT_Format_Styles::format_templates_enabled();
+		PFBT_Format_Styles::start_ownership_cache();
+		$issues            = array();
 		$correct_count = 0;
 		$scanned_count = 0;
 
@@ -261,18 +263,27 @@ class PFBT_Repair_Tool {
 			$format           = get_post_format( $post->ID ) ? get_post_format( $post->ID ) : 'standard';
 			$current_template = get_post_meta( $post->ID, '_wp_page_template', true );
 
-			// Determine expected template.
-			if ( 'standard' === $format ) {
-				$expected_template = '';
-			} else {
-				$expected_template = 'post-formats-for-block-themes//single-format-' . $format;
-			}
+			/*
+			 * A site-owned template (see PFBT_Format_Styles::is_plugin_owned_template())
+			 * is never an issue, and neither is a template an author chose,
+			 * with templates on or off. With templates off (1.2.0 default) the only
+			 * issue is a stale plugin-owned assignment, which the fix clears;
+			 * with them on, a format post should carry its format template.
+			 */
+			$is_manual          = (bool) get_post_meta( $post->ID, '_pfbt_manual_template', true );
+			$is_plugin_template = PFBT_Format_Styles::plugin_may_change_template( $post->ID, $current_template );
+			$is_unassigned      = in_array( (string) $current_template, array( '', 'default' ), true );
 
-			// Check if correct.
-			if ( 'standard' === $format ) {
-				$is_correct = empty( $current_template ) || 'default' === $current_template;
+			if ( $is_manual || ( ! $is_unassigned && ! $is_plugin_template ) ) {
+				$expected_template = $current_template;
+				$is_correct        = true;
+			} elseif ( ! $templates_enabled || 'standard' === $format ) {
+				$expected_template = '';
+				$is_correct        = ! $is_plugin_template;
 			} else {
-				$is_correct = $current_template === $expected_template;
+				$expected_template = 'single-format-' . $format;
+				$stored_slug       = substr( $current_template, (int) strrpos( '//' . $current_template, '//' ) );
+				$is_correct        = $is_plugin_template && $expected_template === $stored_slug;
 			}
 
 			if ( ! $is_correct ) {
@@ -289,11 +300,14 @@ class PFBT_Repair_Tool {
 			}
 		}
 
+		PFBT_Format_Styles::stop_ownership_cache();
+
 		return array(
-			'total_scanned' => $scanned_count,
-			'correct'       => $correct_count,
-			'issues'        => $issues,
-			'issue_count'   => count( $issues ),
+			'total_scanned'     => $scanned_count,
+			'correct'           => $correct_count,
+			'issues'            => $issues,
+			'issue_count'       => count( $issues ),
+			'templates_enabled' => $templates_enabled,
 		);
 	}
 
@@ -340,13 +354,26 @@ class PFBT_Repair_Tool {
 			return false;
 		}
 
-		// Set correct template based on format.
-		if ( 'standard' === $format ) {
-			delete_post_meta( $post_id, '_wp_page_template' );
-		} else {
-			$template_id = 'post-formats-for-block-themes//single-format-' . $format;
-			update_post_meta( $post_id, '_wp_page_template', $template_id );
+		$current = (string) get_post_meta( $post_id, '_wp_page_template', true );
+
+		$enabled = PFBT_Format_Styles::format_templates_enabled();
+		$owned   = PFBT_Format_Styles::plugin_may_change_template( $post_id, $current );
+
+		// A site-owned template, or one an author chose, is never changed, with templates on or off.
+		if ( get_post_meta( $post_id, '_pfbt_manual_template', true ) || ( ! in_array( $current, array( '', 'default' ), true ) && ! $owned ) ) {
+			return true;
 		}
+
+		// Templates off, or a standard post: clear the plugin's assignment.
+		if ( ! $enabled || 'standard' === $format ) {
+			if ( $owned ) {
+				delete_post_meta( $post_id, '_wp_page_template' );
+			}
+			return true;
+		}
+
+		// The bare slug, as the save hook and the editor store it.
+		update_post_meta( $post_id, '_wp_page_template', 'single-format-' . sanitize_key( $format ) );
 
 		return true;
 	}

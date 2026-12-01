@@ -160,7 +160,7 @@ Fix format assignments across your entire site:
 5. Click "Apply All Suggestions", or "Apply" on one row
 6. Verify the changes
 
-Common scenarios: migrating from classic themes, imported content, incorrect manual assignments, exploring your format distribution. The repair tool saves a revision before each change and edits the post's format, not its content. (The separate Template Assignments section on that screen also updates page templates.)
+Common scenarios: migrating from classic themes, imported content, incorrect manual assignments, exploring your format distribution. The repair tool saves a revision before each change and edits the post's format, not its content. (The separate Template Assignments section on that screen lists posts that still point at one of this plugin's format templates from before 1.2.0. With format templates off, the plugin writes nothing on its own; the section clears such an assignment only when you click Fix, and only when it doesn't render. With format templates on, it assigns each format post its format template instead. It never changes a template from your theme, the Site Editor or another plugin, even one named single-format-*, or a template an author chose for a post. After a theme switch, a single-format-* template the previous theme supplied can be listed, because the new theme doesn't supply it.)
 
 = Migrating from Classic Theme Post Formats =
 
@@ -313,6 +313,10 @@ Detection applies once, on a post's first save, and only when you haven't chosen
 9. The Format control in the editor sidebar with all ten formats listed, to switch a post's format mid-edit
 
 == Changelog ==
+
+= 1.2.0 =
+* Changed: the plugin no longer adds format templates to your theme. The nine single-format-* templates, their "Default" option and their automatic assignment on save are off unless the theme returns true from `pfbt_register_format_templates`. Posts that saved a format template show the theme's single template.
+* Added: a "Side rule (plugin)" style for the Quote block: a 4px rule in the quote's text color on the inline-start side. A plain Quote keeps your theme's styling.
 
 = 1.1.12 =
 
@@ -468,7 +472,7 @@ Detection applies once, on a post's first save, and only when you haven't chosen
 
 **Bug Fixes**
 
-* **Fixed:** Critical issue where format templates (Chat Format, Gallery Format, etc.) were appearing in the Template dropdown and hiding/replacing theme templates. Format templates now apply automatically via template hierarchy but don't show as selectable options in the editor.
+* **Fixed:** Critical issue where format templates (Chat Format, Gallery Format, etc.) were appearing in the Template dropdown and hiding/replacing theme templates. Format templates now apply automatically via template hierarchy but don't show as selectable options in the editor. (From 1.2.0 they apply only when a theme turns them on; see 1.2.0.)
 
 = 1.1.0 - 2025-12-08 =
 
@@ -546,6 +550,9 @@ Detection applies once, on a post's first save, and only when you haven't chosen
 * **Privacy:** No data collection, external API calls, cookies, or user tracking
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Format posts now use your theme's single template instead of the plugin's format templates. To keep them, add `add_filter( 'pfbt_register_format_templates', '__return_true' );` to your theme.
 
 = 1.1.12 =
 Recommended if you use the Chat Log block's thread replies: the toggle works again. Adds Query Loop presets for Quote, Link and Status archives.

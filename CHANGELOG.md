@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Next release: 1.2.0. The new template default changes what format posts render, so this is a minor release, not 1.1.13.
+
+### Changed
+
+- The plugin no longer adds templates to any theme by default. `pfbt_register_format_templates` now defaults to `false`, and every legacy template hook checks it: the `get_block_templates` injection of the nine `single-format-*` templates and the "Default" pseudo-template, their lookup by id, the `single-format-*` template types, the template-type warning suppression, the REST template and post responses, and the automatic assignment and clearing on save.
+- Visible consequence: a format post that stored `single-format-{format}` (bare, or `post-formats-for-block-themes//single-format-{format}`) now renders the theme's `single` template. A Site Editor customization of a `single-format-*` template keeps rendering. To keep the plugin's templates, add `add_filter( 'pfbt_register_format_templates', '__return_true' );`.
+- Ownership is decided by what a stored template resolves to, not by its `single-format-*` name. The plugin owns only `post-formats-for-block-themes//single-format-{format}`, or a bare `single-format-{format}` for one of its nine formats when every template core resolves for that slug is the plugin's (core's `plugin` field names this plugin, the id is in this plugin's namespace, or `origin` is `plugin` with no other plugin named). So the plugin's own template customized in the Site Editor stays the plugin's, while a theme file, a Site Editor template, another plugin's registered template, another namespace and any template an author chose (`_pfbt_manual_template`, on or off) are the site's. The plugin never flags, clears or overwrites the site's. This applies to the repair tool, every REST save and direct lookups by id (`pre_get_block_file_template` serves only this plugin's namespace, or the active theme's when nothing else supplies the slug). A stored namespaced id now resolves to its format template.
+- No error handler outlives one call. 1.1.x replaced the site's error handler for the whole request; 1.2.0 installs one only around the plugin's own `get_block_templates()` call, for E_WARNING only, passes every other warning to the earlier handler with that handler's own result, and restores it in a `finally` block. `pfbt_format_templates_enabled()` checks the opt-in without loading the plugin's classes, the template-meta watcher does nothing with templates off, and the unused `on_format_change()` and `auto_assign_template()` are removed.
+- The repair tool writes nothing on its own. With templates off it clears a plugin-owned assignment only on an explicit Fix, and only one that doesn't render; it asks core about each slug once per scan.
+- The repair tool's Template Assignments section follows the opt-in: with templates off it flags stale `single-format-*` assignments and clears them; it never flags or changes a theme template, and with templates on it writes the bare slug.
+- Abilities report an empty `template_slug` (and `template` in `list-formats`) while format templates are off.
+
+### Added
+
+- A "Side rule (plugin)" block style for `core/quote` (`is-style-pfbt-quote`): `border-inline-start: 4px solid currentcolor` and `padding-inline-start: var(--wp--preset--spacing--medium, 1.25rem)`, so the rule follows the quote's text color and sits on the right in RTL; `border-width: 0` first drops the theme's own quote border, so RTL shows one rule. The selector's specificity is (0,2,0), above theme.json styles, so a theme overrides it with a more specific selector; core prints it with the block library styles on every page that loads them. It replaces the global `core/quote` rule removed in #99 for themes that want it; a plain quote keeps the theme's styling.
+
 ## [1.1.12] - 2026-11-13
 
 ### Fixed

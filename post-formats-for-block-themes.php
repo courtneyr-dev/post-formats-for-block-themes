@@ -43,6 +43,30 @@ define( 'PFBT_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'PFBT_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
 
 /**
+ * Whether the plugin serves its legacy single-format-* templates.
+ *
+ * A plain function so it works before the plugin's classes load (an
+ * opted-in caller at plugins_loaded:1 gets the right answer).
+ *
+ * @since 1.2.0
+ *
+ * @return bool
+ */
+function pfbt_format_templates_enabled() {
+	/**
+	 * Whether to serve the plugin's `single-format-*` templates.
+	 *
+	 * @since 1.2.4
+	 * @since 1.2.0 Defaults to false.
+	 *
+	 * @param bool $register Default false. Return true to add the format
+	 *                       templates to template queries, serve them by
+	 *                       id, and assign them on save.
+	 */
+	return (bool) apply_filters( 'pfbt_register_format_templates', false );
+}
+
+/**
  * Register format template types VERY early to prevent warnings
  *
  * @since 1.0.0
@@ -50,6 +74,11 @@ define( 'PFBT_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
  * @return array Modified template types.
  */
 function pfbt_register_template_types_early( $template_types ) {
+	// Legacy format template types exist only while those templates are served (1.2.0+).
+	if ( ! pfbt_format_templates_enabled() ) {
+		return $template_types;
+	}
+
 	$format_types = array(
 		'single-format-aside',
 		'single-format-gallery',
@@ -89,36 +118,47 @@ add_filter( 'default_template_types', 'pfbt_register_template_types_early', 1 );
  */
 
 /**
- * Suppress template type warnings from WordPress core timing issue
+ * Run a callback with core's template-type warning for the legacy format templates silenced.
  *
- * WordPress core's get_block_templates() checks template types before
- * the default_template_types filter runs, causing "Undefined array key"
- * warnings for plugin-registered template types.
+ * Core can warn "Undefined array key" for a `single-format-*` template
+ * type while it builds a template list. The plugin installs a handler
+ * only around its own get_block_templates() call and restores the
+ * earlier one in a finally block, so no handler outlives that call and
+ * a nested or repeated call is harmless. The handler listens to
+ * E_WARNING only. Any warning other than that one goes to the handler
+ * that was in place, and its result is returned as-is (a handler that
+ * returns nothing counts as handled, as PHP treats it); with no earlier
+ * handler, PHP's own handler runs.
  *
- * This error handler is REQUIRED (not debug code) because:
- * - Prevents warnings from displaying to users during development
- * - Prevents modal overlapping issues caused by error output
- * - Only suppresses our specific template type warnings
- * - All other errors pass through normally
+ * @since 1.2.0 Replaces the handler that 1.0.0 to 1.1.12 installed for the whole request.
  *
- * This is a workaround for WordPress core issue, not a development tool.
- *
- * @since 1.0.0
+ * @param callable $callback Code to run.
+ * @return mixed The callback's return value.
  */
-// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Required to suppress WordPress core timing issue with custom template types. See explanation above.
-set_error_handler(
-	function ( $errno, $errstr, $errfile, $errline ) {
-		// Only suppress our specific template type warnings from WordPress core.
-		if ( false !== strpos( $errfile, 'block-template.php' ) &&
-			false !== strpos( $errstr, 'single-format-' ) &&
-			( false !== strpos( $errstr, 'Undefined array key' ) ||
-				false !== strpos( $errstr, 'Undefined index' ) ) ) {
-			return true; // Suppress only this specific warning.
-		}
-		return false; // Let all other errors through normally.
-	},
-	E_WARNING
-);
+function pfbt_with_template_type_warnings_suppressed( callable $callback ) {
+	$previous = null;
+	// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Scoped to one call and restored in finally.
+	$previous = set_error_handler(
+		static function ( $errno, $errstr, $errfile = '', $errline = 0 ) use ( &$previous ) {
+			if (
+				false !== strpos( $errstr, 'single-format-' ) &&
+				( false !== strpos( $errstr, 'Undefined array key' ) || false !== strpos( $errstr, 'Undefined index' ) )
+			) {
+				return true;
+			}
+			if ( is_callable( $previous ) ) {
+				return false !== call_user_func( $previous, $errno, $errstr, $errfile, $errline );
+			}
+			return false;
+		},
+		E_WARNING
+	);
+	try {
+		return $callback();
+	} finally {
+		restore_error_handler();
+	}
+}
 
 /**
  * Load plugin text domain for translations

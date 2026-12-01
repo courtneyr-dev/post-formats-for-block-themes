@@ -194,6 +194,14 @@ class Test_Core_Abilities extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Remove the template opt-in the template-slug cases add.
+	 */
+	public function tear_down() {
+		remove_filter( 'pfbt_register_format_templates', '__return_true' );
+		parent::tear_down();
+	}
+
+	/**
 	 * Test core abilities is singleton
 	 */
 	public function test_singleton_instance() {
@@ -256,6 +264,7 @@ class Test_Core_Abilities extends WP_UnitTestCase {
 	 * Test execute_get_format_template with valid format
 	 */
 	public function test_execute_get_format_template_valid() {
+		add_filter( 'pfbt_register_format_templates', '__return_true' );
 		$result = $this->abilities->execute_get_format_template(
 			array( 'format' => 'quote' )
 		);
@@ -426,6 +435,7 @@ class Test_Core_Abilities extends WP_UnitTestCase {
 	 * Test execute_get_post_format
 	 */
 	public function test_execute_get_post_format() {
+		add_filter( 'pfbt_register_format_templates', '__return_true' );
 		// Create a test post with quote format.
 		$post_id = $this->factory->post->create();
 		set_post_format( $post_id, 'quote' );

@@ -407,7 +407,7 @@ class PFBT_Format_Styles {
 				'style_data' => array(
 					'border'  => array(
 						'left' => array(
-							'width' => '4px',
+							'width' => '3px',
 							'style' => 'solid',
 							'color' => 'currentcolor',
 						),
@@ -478,7 +478,7 @@ class PFBT_Format_Styles {
 		 *                       format templates to template queries,
 		 *                       serve them by id, and assign them on save.
 		 */
-		return (bool) apply_filters( 'pfbt_register_format_templates', false );
+		return (bool) apply_filters( 'pfbt_register_format_templates', true );
 	}
 
 	/**

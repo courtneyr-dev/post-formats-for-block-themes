@@ -51,7 +51,7 @@ class Test_Repair_Template_State_Text extends WP_UnitTestCase {
 	public function test_template_names_carry_no_inline_color() {
 		$html = $this->render_page();
 
-		$this->assertStringContainsString( '<h3>Template Issues</h3>', $html );
+		$this->assertStringContainsString( '<h3>Template issues</h3>', $html );
 		$this->assertStringContainsString( '>single-format-gallery</code>', $html );
 		$this->assertDoesNotMatchRegularExpression( '/<code[^>]*style="[^"]*color/i', $html );
 	}
@@ -77,7 +77,7 @@ class Test_Repair_Template_State_Text extends WP_UnitTestCase {
 		foreach ( $cells as $i => $td ) {
 			$by_header[ $headers[ $i ] ?? '' ] = trim( $td->textContent );
 		}
-		$this->assertSame( 'single', $by_header['Current Template'] ?? null );
-		$this->assertSame( 'single-format-gallery', $by_header['Expected Template'] ?? null );
+		$this->assertSame( 'single', $by_header['Current template'] ?? null );
+		$this->assertSame( 'single-format-gallery', $by_header['Expected template'] ?? null );
 	}
 }

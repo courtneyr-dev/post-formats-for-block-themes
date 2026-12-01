@@ -56,9 +56,11 @@ Whether the plugin serves its legacy `single-format-{slug}` templates. Defaults 
 add_filter( 'pfbt_register_format_templates', '__return_true' );
 ```
 
-Gates every legacy template hook in `class-format-styles.php` and the main plugin file: the `get_block_templates` injection, the `pre_get_block_file_template` lookup, the `single-format-*` template types and warning suppression, the REST template and post responses, and the automatic assignment on save. The repair tool and abilities follow it too.
+Gates every legacy template hook in `class-format-styles.php` and the main plugin file: the `get_block_templates` injection, the `pre_get_block_file_template` lookup, the `single-format-*` template types, the warning handler (installed on `after_setup_theme` only with the opt-in, and passing every other error to the handler before it), the REST template and post responses, and the automatic assignment on save. The repair tool and abilities follow it too.
 
-What changes when you upgrade with it off: a format post that stored `single-format-{format}` renders the theme's `single` template. A Site Editor customization of that template keeps rendering. Return `true` to get the 1.1.x behavior back; saving then assigns or clears only the plugin's own `single-format-*` assignments, never a theme template.
+What changes when you upgrade with it off: a format post that stored `single-format-{format}` renders the theme's `single` template. A Site Editor customization of that template keeps rendering. Return `true` to get the 1.1.x behavior back; saving then assigns or clears only assignments the plugin owns.
+
+Ownership is what the stored value resolves to, not its name. The plugin owns only `post-formats-for-block-themes//single-format-{format}`, or a bare `single-format-{format}` for one of its nine formats when the active theme and the Site Editor have no template of that slug. Anything else, including a theme's or Site Editor's `single-format-*` template, another theme's namespace and, with templates on, a template an author chose, is the site's, and the plugin never flags, clears or overwrites it.
 
 For templates registered through `register_block_template()`, use the `pfbt_use_block_templates` option instead.
 

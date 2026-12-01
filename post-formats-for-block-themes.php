@@ -43,6 +43,30 @@ define( 'PFBT_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'PFBT_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
 
 /**
+ * Whether the plugin serves its legacy single-format-* templates.
+ *
+ * A plain function so it works before the plugin's classes load (an
+ * opted-in caller at plugins_loaded:1 gets the right answer).
+ *
+ * @since 1.2.0
+ *
+ * @return bool
+ */
+function pfbt_format_templates_enabled() {
+	/**
+	 * Whether to serve the plugin's `single-format-*` templates.
+	 *
+	 * @since 1.2.4
+	 * @since 1.2.0 Defaults to false.
+	 *
+	 * @param bool $register Default false. Return true to add the format
+	 *                       templates to template queries, serve them by
+	 *                       id, and assign them on save.
+	 */
+	return (bool) apply_filters( 'pfbt_register_format_templates', false );
+}
+
+/**
  * Register format template types VERY early to prevent warnings
  *
  * @since 1.0.0
@@ -51,7 +75,7 @@ define( 'PFBT_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
  */
 function pfbt_register_template_types_early( $template_types ) {
 	// Legacy format template types exist only while those templates are served (1.2.0+).
-	if ( ! class_exists( 'PFBT_Format_Styles' ) || ! PFBT_Format_Styles::format_templates_enabled() ) {
+	if ( ! pfbt_format_templates_enabled() ) {
 		return $template_types;
 	}
 
@@ -99,32 +123,58 @@ add_filter( 'default_template_types', 'pfbt_register_template_types_early', 1 );
  * WordPress core's get_block_templates() checks template types before
  * the default_template_types filter runs, causing "Undefined array key"
  * warnings for plugin-registered template types. Only that warning, for
- * a single-format-* type raised in block-template.php, is suppressed;
- * every other error passes through.
- *
- * Applies only while those templates are served (1.2.0+): with the
- * opt-in off the plugin registers no single-format-* templates, so
- * there's nothing to suppress and every warning passes through.
+ * a single-format-* type raised in block-template.php while format
+ * templates are on, is suppressed. Every other error goes to the
+ * handler that was installed before this one (Query Monitor, Sentry,
+ * a test runner), or to PHP's own handler when there was none.
  *
  * @since 1.0.0
- * @since 1.2.0 A named function; suppresses nothing unless format templates are on.
+ * @since 1.2.0 A named function that chains to the previous handler.
  *
  * @param int    $errno   Error level.
  * @param string $errstr  Message.
  * @param string $errfile File.
  * @param int    $errline Line.
- * @return bool True to suppress this warning, false to pass it on.
+ * @return bool True when the error is handled.
  */
-function pfbt_suppress_format_template_type_warning( $errno, $errstr, $errfile, $errline ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- PHP error handler signature.
-	if ( ! class_exists( 'PFBT_Format_Styles' ) || ! PFBT_Format_Styles::format_templates_enabled() ) {
+function pfbt_suppress_format_template_type_warning( $errno, $errstr, $errfile, $errline ) {
+	if (
+		E_WARNING === $errno &&
+		pfbt_format_templates_enabled() &&
+		false !== strpos( $errfile, 'block-template.php' ) &&
+		false !== strpos( $errstr, 'single-format-' ) &&
+		( false !== strpos( $errstr, 'Undefined array key' ) || false !== strpos( $errstr, 'Undefined index' ) )
+	) {
+		return true;
+	}
+
+	$previous = $GLOBALS['pfbt_previous_error_handler'] ?? null;
+	if ( is_callable( $previous ) ) {
+		return (bool) call_user_func( $previous, $errno, $errstr, $errfile, $errline );
+	}
+	return false;
+}
+
+/**
+ * Install the template-type warning handler when format templates are on.
+ *
+ * Runs on after_setup_theme at priority 0, after the theme's
+ * functions.php can opt in, and keeps the handler it replaces so
+ * pfbt_suppress_format_template_type_warning() can pass errors on.
+ *
+ * @since 1.2.0
+ *
+ * @return bool Whether a handler was installed.
+ */
+function pfbt_install_format_template_warning_handler() {
+	if ( ! pfbt_format_templates_enabled() ) {
 		return false;
 	}
-	return false !== strpos( $errfile, 'block-template.php' ) &&
-		false !== strpos( $errstr, 'single-format-' ) &&
-		( false !== strpos( $errstr, 'Undefined array key' ) || false !== strpos( $errstr, 'Undefined index' ) );
+	// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Suppresses one core warning; every other error is passed to the previous handler.
+	$GLOBALS['pfbt_previous_error_handler'] = set_error_handler( 'pfbt_suppress_format_template_type_warning' );
+	return true;
 }
-// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Required to suppress WordPress core timing issue with custom template types. See explanation above.
-set_error_handler( 'pfbt_suppress_format_template_type_warning', E_WARNING );
+add_action( 'after_setup_theme', 'pfbt_install_format_template_warning_handler', 0 );
 
 /**
  * Load plugin text domain for translations

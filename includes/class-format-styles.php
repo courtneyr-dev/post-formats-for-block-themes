@@ -35,6 +35,15 @@ class PFBT_Format_Styles {
 	 * @return void
 	 */
 	private static function debug_log( $message ) {
+		/**
+		 * Fires for each template diagnostic, whether or not it's logged.
+		 *
+		 * @since 1.2.0
+		 *
+		 * @param string $message Diagnostic message.
+		 */
+		do_action( 'pfbt_debug_log', $message );
+
 		if ( defined( 'WP_DEBUG' ) && WP_DEBUG && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
 			error_log( $message ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Intentional debug channel, disabled unless WP_DEBUG_LOG is on.
 		}
@@ -84,7 +93,7 @@ class PFBT_Format_Styles {
 		if ( $request->has_param( 'format' ) ) {
 			$format = $request->get_param( 'format' );
 			// Standard format (false, empty, or 'standard' string)
-			if ( ( empty( $format ) || 'standard' === $format ) && self::is_format_template( get_post_meta( $post->ID, '_wp_page_template', true ) ) ) {
+			if ( ( empty( $format ) || 'standard' === $format ) && self::plugin_may_change_template( $post->ID, get_post_meta( $post->ID, '_wp_page_template', true ) ) ) {
 				// Clear the plugin's own assignment; a theme template stays.
 				delete_post_meta( $post->ID, '_wp_page_template' );
 				self::debug_log( "PFBT EARLY: Cleared template for post {$post->ID} due to standard format in request" );
@@ -166,7 +175,7 @@ class PFBT_Format_Styles {
 		// Auto-assign template based on format (no manual override)
 		if ( 'standard' === $current_format ) {
 			// Standard format should NEVER have a format template
-			if ( self::is_format_template( $current_template ) ) {
+			if ( self::plugin_may_change_template( $post->ID, $current_template ) ) {
 				delete_post_meta( $post->ID, '_wp_page_template' );
 				self::debug_log( "PFBT REST: ❌ CLEARED format template for standard post {$post->ID}, was: {$current_template}" );
 
@@ -182,7 +191,7 @@ class PFBT_Format_Styles {
 			// Format post should have matching format template
 			$expected_template = 'single-format-' . $current_format;
 			// Assign only over nothing or the plugin's own assignment, never over a theme template.
-			if ( $current_template !== $expected_template && ( in_array( (string) $current_template, array( '', 'default' ), true ) || self::is_format_template( $current_template ) ) ) {
+			if ( $current_template !== $expected_template && ( in_array( (string) $current_template, array( '', 'default' ), true ) || self::plugin_may_change_template( $post->ID, $current_template ) ) ) {
 				update_post_meta( $post->ID, '_wp_page_template', $expected_template );
 				self::debug_log( "PFBT REST: ✅ Auto-assigned template {$expected_template} for post {$post->ID} (format: {$current_format})" );
 			} else {
@@ -203,6 +212,9 @@ class PFBT_Format_Styles {
 	 * @param mixed  $meta_value Meta value.
 	 */
 	public static function watch_template_meta_changes( $meta_id, $object_id, $meta_key, $meta_value ) {
+		if ( ! self::format_templates_enabled() ) {
+			return;
+		}
 		if ( '_wp_page_template' === $meta_key ) {
 			$post = get_post( $object_id );
 			if ( $post && 'post' === $post->post_type ) {
@@ -421,13 +433,20 @@ class PFBT_Format_Styles {
 		 * follows any theme palette and the author's text color. Logical
 		 * properties put it on the inline-start side in RTL languages, which
 		 * theme.json-style `style_data` (physical sides only) can't express.
+		 * `border-width:0` first drops the theme's own quote border, so an
+		 * RTL quote shows one rule, not the theme's left one as well.
+		 *
+		 * Specificity is (0,2,0), above theme.json's zero-specificity
+		 * `:root :where()` rules, so a theme overrides it with a selector
+		 * above (0,2,0), not with theme.json. Core prints it with the
+		 * block library styles, on every page that loads them.
 		 */
 		register_block_style(
 			'core/quote',
 			array(
 				'name'         => 'pfbt-quote',
 				'label'        => __( 'Side rule (plugin)', 'post-formats-for-block-themes' ),
-				'inline_style' => '.wp-block-quote.is-style-pfbt-quote{border-inline-start:4px solid currentcolor;padding-inline-start:var(--wp--preset--spacing--medium, 1.25rem);}',
+				'inline_style' => '.wp-block-quote.is-style-pfbt-quote{border-width:0;border-inline-start:4px solid currentcolor;padding-inline-start:var(--wp--preset--spacing--medium, 1.25rem);}',
 			)
 		);
 
@@ -478,37 +497,71 @@ class PFBT_Format_Styles {
 	 * @return bool
 	 */
 	public static function format_templates_enabled() {
-		/**
-		 * Whether to inject the plugin's `single` + format-specific templates.
-		 *
-		 * @since 1.2.4
-		 * @since 1.2.0 Defaults to false.
-		 *
-		 * @param bool $register Default false. Return true to add the
-		 *                       format templates to template queries,
-		 *                       serve them by id, and assign them on save.
-		 */
-		return (bool) apply_filters( 'pfbt_register_format_templates', false );
+		return pfbt_format_templates_enabled();
 	}
 
 	/**
-	 * Whether a stored template is one the plugin assigns.
+	 * The nine formats the plugin ships a single-format-* template for.
 	 *
-	 * Matches `single-format-{format}` bare or namespaced
-	 * (`post-formats-for-block-themes//single-format-{format}`, which the
-	 * repair tool wrote before 1.2.0). Anything else belongs to the theme
-	 * or the user, and the plugin never changes it.
+	 * @since 1.2.0
+	 */
+	const TEMPLATE_FORMATS = array( 'aside', 'gallery', 'link', 'image', 'quote', 'status', 'video', 'audio', 'chat' );
+
+	/**
+	 * Whether the plugin owns a stored template assignment.
+	 *
+	 * A `single-format-*` name alone proves nothing: a theme file or a
+	 * Site Editor template can carry the same slug. The plugin owns only
+	 * exactly `post-formats-for-block-themes//single-format-{format}`,
+	 * or a bare `single-format-{format}` for one of its nine formats when
+	 * neither the active theme nor the Site Editor has a template of that
+	 * slug. Everything else (other namespaces, a slug that resolves to a
+	 * theme or Site Editor template, other formats) is the site's.
 	 *
 	 * @since 1.2.0
 	 *
-	 * @param string $template Stored `_wp_page_template` value.
+	 * @param string $stored Stored `_wp_page_template` value.
 	 * @return bool
 	 */
-	public static function is_format_template( $template ) {
-		$template = (string) $template;
-		$slash    = strrpos( $template, '//' );
-		$slug     = false === $slash ? $template : substr( $template, $slash + 2 );
-		return 0 === strpos( $slug, 'single-format-' );
+	public static function is_plugin_owned_template( $stored ) {
+		$stored    = (string) $stored;
+		$namespace = 'post-formats-for-block-themes//';
+		$bare      = 0 === strpos( $stored, $namespace ) ? substr( $stored, strlen( $namespace ) ) : $stored;
+
+		if ( false !== strpos( $bare, '/' ) || 0 !== strpos( $bare, 'single-format-' ) ) {
+			return false;
+		}
+		if ( ! in_array( substr( $bare, strlen( 'single-format-' ) ), self::TEMPLATE_FORMATS, true ) ) {
+			return false;
+		}
+		if ( $bare !== $stored ) {
+			return true;
+		}
+		foreach ( get_block_templates( array( 'slug__in' => array( $bare ) ), 'wp_template' ) as $template ) {
+			if ( 'plugin' !== $template->source ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Whether the plugin may change a post's template assignment.
+	 *
+	 * Only a plugin-owned assignment, and with templates on, only when no
+	 * author chose it (`_pfbt_manual_template`).
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param int    $post_id Post id.
+	 * @param string $stored  Stored `_wp_page_template` value.
+	 * @return bool
+	 */
+	public static function plugin_may_change_template( $post_id, $stored ) {
+		if ( self::format_templates_enabled() && get_post_meta( $post_id, '_pfbt_manual_template', true ) ) {
+			return false;
+		}
+		return self::is_plugin_owned_template( $stored );
 	}
 
 	/**
@@ -530,7 +583,7 @@ class PFBT_Format_Styles {
 		}
 		$prefix = 'post-formats-for-block-themes//';
 		foreach ( $templates as $i => $template ) {
-			if ( 0 === strpos( $template, $prefix ) && self::is_format_template( $template ) ) {
+			if ( 0 === strpos( $template, $prefix ) && self::is_plugin_owned_template( $template ) ) {
 				$templates[ $i ] = substr( $template, strlen( $prefix ) );
 			}
 		}

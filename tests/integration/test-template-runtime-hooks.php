@@ -30,22 +30,13 @@ class Test_Template_Runtime_Hooks extends WP_UnitTestCase {
 	private $pushed = 0;
 
 	/**
-	 * error_log ini value before the case.
-	 *
-	 * @var string|false
-	 */
-	private $previous_error_log = false;
-
-	/**
 	 * Pop every handler this case pushed and restore logging.
 	 */
 	public function tear_down() {
 		while ( $this->pushed-- > 0 ) {
 			restore_error_handler();
 		}
-		if ( false !== $this->previous_error_log ) {
-			ini_set( 'error_log', $this->previous_error_log ); // phpcs:ignore WordPress.PHP.IniSet.Risky
-		}
+		unset( $GLOBALS['pfbt_previous_error_handler'] );
 		remove_all_filters( 'pfbt_register_format_templates' );
 		parent::tear_down();
 	}
@@ -136,29 +127,37 @@ class Test_Template_Runtime_Hooks extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The template-meta watcher writes nothing with templates off, and logs with them on.
+	 * The template-meta watcher does nothing with templates off, and reports with them on.
 	 */
 	public function test_meta_watcher_follows_the_opt_in() {
-		$this->assertTrue( defined( 'WP_DEBUG' ) && WP_DEBUG, 'The test suite must run with WP_DEBUG on.' );
-		if ( ! defined( 'WP_DEBUG_LOG' ) ) {
-			define( 'WP_DEBUG_LOG', true );
-		}
-		$this->assertTrue( WP_DEBUG_LOG, 'WP_DEBUG_LOG must be on for the watcher to write.' );
-		$log                      = wp_tempnam( 'pfbt-watch' );
-		$this->previous_error_log = ini_get( 'error_log' );
-		ini_set( 'error_log', $log ); // phpcs:ignore WordPress.PHP.IniSet.Risky
+		$messages = array();
+		add_action(
+			'pfbt_debug_log',
+			function ( $message ) use ( &$messages ) {
+				$messages[] = $message;
+			}
+		);
+		$watched = function () use ( &$messages ) {
+			return array_values(
+				array_filter(
+					$messages,
+					function ( $m ) {
+						return 0 === strpos( $m, 'PFBT WATCH' );
+					}
+				)
+			);
+		};
 
 		$post_id = self::factory()->post->create();
 		add_post_meta( $post_id, '_wp_page_template', 'theme-wide' );
 		update_post_meta( $post_id, '_wp_page_template', 'theme-narrow' );
-		$off = (string) file_get_contents( $log ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$off = $watched();
 
 		add_filter( 'pfbt_register_format_templates', '__return_true' );
 		update_post_meta( $post_id, '_wp_page_template', 'theme-wide' );
-		$on = (string) file_get_contents( $log ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-		wp_delete_file( $log );
+		$on = $watched();
 
-		$this->assertStringNotContainsString( 'PFBT WATCH', $off );
-		$this->assertStringContainsString( 'PFBT WATCH', $on, 'The watcher should log with templates on, or this test proves nothing.' );
+		$this->assertSame( array(), $off );
+		$this->assertCount( 1, $on, 'The watcher should report with templates on, or this test proves nothing.' );
 	}
 }

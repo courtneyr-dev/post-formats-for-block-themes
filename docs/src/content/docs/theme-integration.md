@@ -323,3 +323,7 @@ Sites that customized via the old token names need to rename to the new ones. Si
 - Token reference: [`/docs/DESIGN-TOKENS.md`](/post-formats-for-block-themes/design-tokens/)
 - Filters and actions: [`/docs/HOOKS-REFERENCE.md`](/post-formats-for-block-themes/hooks-reference/)
 - Layout reference: [Twenty Thirteen content-{format}.php](https://themes.trac.wordpress.org/log/twentythirteen)
+
+## Overriding the "Side rule (plugin)" quote style
+
+The Quote block's "Side rule (plugin)" style (`is-style-pfbt-quote`) prints `.wp-block-quote.is-style-pfbt-quote { border-width: 0; border-inline-start: 4px solid currentcolor; padding-inline-start: var(--wp--preset--spacing--medium, 1.25rem); }`. Its specificity is (0,2,0), above theme.json's `:root :where()` rules, so theme.json can't restyle it. Override it in CSS with a more specific selector, for example `body .wp-block-quote.is-style-pfbt-quote`. Core prints the rule with the block library styles on every page that loads them, whether or not a quote uses the style.

@@ -263,15 +263,17 @@ class PFBT_Repair_Tool {
 			$current_template = get_post_meta( $post->ID, '_wp_page_template', true );
 
 			/*
-			 * A theme or user template is never an issue. With format
-			 * templates off (1.2.0 default) the only issue is a stale
-			 * plugin assignment, which the fix clears; with them on, a
-			 * format post should carry its format template.
+			 * A site-owned template (see PFBT_Format_Styles::is_plugin_owned_template())
+			 * is never an issue, and with templates on neither is a template
+			 * an author chose. With templates off (1.2.0 default) the only
+			 * issue is a stale plugin-owned assignment, which the fix clears;
+			 * with them on, a format post should carry its format template.
 			 */
-			$is_plugin_template = PFBT_Format_Styles::is_format_template( $current_template );
+			$is_manual          = $templates_enabled && get_post_meta( $post->ID, '_pfbt_manual_template', true );
+			$is_plugin_template = PFBT_Format_Styles::plugin_may_change_template( $post->ID, $current_template );
 			$is_unassigned      = in_array( (string) $current_template, array( '', 'default' ), true );
 
-			if ( ! $is_unassigned && ! $is_plugin_template ) {
+			if ( $is_manual || ( ! $is_unassigned && ! $is_plugin_template ) ) {
 				$expected_template = $current_template;
 				$is_correct        = true;
 			} elseif ( ! $templates_enabled || 'standard' === $format ) {
@@ -351,14 +353,17 @@ class PFBT_Repair_Tool {
 
 		$current = (string) get_post_meta( $post_id, '_wp_page_template', true );
 
-		// A theme or user template is never changed.
-		if ( ! in_array( $current, array( '', 'default' ), true ) && ! PFBT_Format_Styles::is_format_template( $current ) ) {
+		$enabled = PFBT_Format_Styles::format_templates_enabled();
+		$owned   = PFBT_Format_Styles::plugin_may_change_template( $post_id, $current );
+
+		// A site-owned template, or with templates on one an author chose, is never changed.
+		if ( ( $enabled && get_post_meta( $post_id, '_pfbt_manual_template', true ) ) || ( ! in_array( $current, array( '', 'default' ), true ) && ! $owned ) ) {
 			return true;
 		}
 
 		// Templates off, or a standard post: clear the plugin's assignment.
-		if ( ! PFBT_Format_Styles::format_templates_enabled() || 'standard' === $format ) {
-			if ( PFBT_Format_Styles::is_format_template( $current ) ) {
+		if ( ! $enabled || 'standard' === $format ) {
+			if ( $owned ) {
 				delete_post_meta( $post_id, '_wp_page_template' );
 			}
 			return true;

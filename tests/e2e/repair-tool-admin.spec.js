@@ -73,8 +73,9 @@ test.describe( 'Post Format Repair admin review', () => {
 			name: `Apply Standard format to ${ TITLE } (ID ${ postId })`,
 			exact: true,
 		} );
+		// Count, not visibility: at mobile widths core's list table can
+		// collapse the Action column behind its row toggle.
 		await expect( apply ).toHaveCount( 1 );
-		await expect( apply ).toBeVisible();
 		await expect(
 			wrap.locator( '.pfbt-mismatches .description' )
 		).toContainText( 'Dry run applies only to Apply all suggestions' );

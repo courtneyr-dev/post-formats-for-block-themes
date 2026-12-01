@@ -73,6 +73,9 @@ class Test_Template_Ownership extends WP_UnitTestCase {
 	 */
 	public function tear_down() {
 		remove_all_filters( 'pfbt_register_format_templates' );
+		if ( WP_Block_Templates_Registry::get_instance()->is_registered( 'acme-formats//single-format-aside' ) ) {
+			unregister_block_template( 'acme-formats//single-format-aside' );
+		}
 		unset( $GLOBALS['_wp_current_template_id'], $GLOBALS['_wp_current_template_content'] );
 		$GLOBALS['wp_theme_directories'] = $this->previous_roots;
 		wp_clean_themes_cache();
@@ -106,7 +109,7 @@ class Test_Template_Ownership extends WP_UnitTestCase {
 	 *
 	 * @param string $slug Template slug.
 	 */
-	private function site_editor_template( $slug ) {
+	private function site_editor_template( $slug, $origin = '' ) {
 		$id = self::factory()->post->create(
 			array(
 				'post_type'    => 'wp_template',
@@ -117,6 +120,9 @@ class Test_Template_Ownership extends WP_UnitTestCase {
 			)
 		);
 		wp_set_post_terms( $id, array( get_stylesheet() ), 'wp_theme' );
+		if ( '' !== $origin ) {
+			update_post_meta( $id, 'origin', $origin );
+		}
 	}
 
 	/**
@@ -199,8 +205,12 @@ class Test_Template_Ownership extends WP_UnitTestCase {
 		$this->assertNotContains( $post_id, $this->flagged(), "{$context}: the repair scan flagged a site-owned template." );
 		$this->repair( 'fix_single_template', $post_id, get_post_format( $post_id ) );
 		$this->assertSame( $stored, get_post_meta( $post_id, '_wp_page_template', true ), "{$context}: the repair fix changed a site-owned template." );
-		$this->rest_save_format( $post_id, get_post_format( $post_id ) );
+		$format = get_post_format( $post_id );
+		$this->rest_save_format( $post_id, $format );
 		$this->assertSame( $stored, get_post_meta( $post_id, '_wp_page_template', true ), "{$context}: a format-only save changed a site-owned template." );
+		$this->rest_save_format( $post_id, 'quote' === $format ? 'aside' : 'quote' );
+		$this->assertSame( $stored, get_post_meta( $post_id, '_wp_page_template', true ), "{$context}: a format-to-format save changed a site-owned template." );
+		set_post_format( $post_id, $format );
 		$this->rest_save_format( $post_id, 'standard' );
 		$this->assertSame( $stored, get_post_meta( $post_id, '_wp_page_template', true ), "{$context}: switching to standard cleared a site-owned template." );
 	}
@@ -286,5 +296,114 @@ class Test_Template_Ownership extends WP_UnitTestCase {
 		add_filter( 'pfbt_register_format_templates', '__return_true' );
 		$this->rest_save_format( $bare, 'standard' );
 		$this->assertSame( '', get_post_meta( $bare, '_wp_page_template', true ) );
+	}
+
+	/**
+	 * Another plugin's registered single-format-aside is the site's, off and on.
+	 */
+	public function test_other_plugin_template_is_site_owned() {
+		register_block_template(
+			'acme-formats//single-format-aside',
+			array(
+				'title'   => 'Acme aside',
+				'content' => '<!-- wp:post-content /-->',
+			)
+		);
+
+		foreach ( array( 'off' => '__return_false', 'on' => '__return_true' ) as $mode => $cb ) {
+			remove_all_filters( 'pfbt_register_format_templates' );
+			add_filter( 'pfbt_register_format_templates', $cb );
+			$post_id = $this->post( 'aside', 'single-format-aside' );
+
+			$this->assert_site_owned_untouched( $post_id, 'single-format-aside', "other plugin, templates {$mode}" );
+		}
+	}
+
+	/**
+	 * The plugin's own template, customized in the Site Editor, is still the plugin's:
+	 * switching a post to standard clears it, so the post stops rendering the aside template.
+	 */
+	public function test_customized_plugin_template_is_plugin_owned() {
+		add_filter( 'pfbt_register_format_templates', '__return_true' );
+		$this->site_editor_template( 'single-format-aside', 'plugin' );
+		$post_id = $this->post( 'aside', 'single-format-aside' );
+
+		$this->rest_save_format( $post_id, 'standard' );
+
+		$this->assertSame( '', get_post_meta( $post_id, '_wp_page_template', true ) );
+		$this->assertSame( 'twentytwentyfive//single', $this->resolve( $post_id ) );
+	}
+
+	/**
+	 * With templates off, the repair tool never clears an author's choice.
+	 */
+	public function test_manual_template_untouched_with_templates_off() {
+		$post_id = $this->post( 'aside', 'single-format-aside', true );
+
+		$this->assertNotContains( $post_id, $this->flagged() );
+		$this->repair( 'fix_single_template', $post_id, 'aside' );
+		$this->assertSame( 'single-format-aside', get_post_meta( $post_id, '_wp_page_template', true ) );
+	}
+
+	/**
+	 * A direct lookup for another theme's namespace gets nothing from the plugin.
+	 */
+	public function test_direct_lookup_other_namespace_not_served() {
+		add_filter( 'pfbt_register_format_templates', '__return_true' );
+
+		$this->assertNull( PFBT_Format_Styles::get_block_file_template( null, 'other-theme//single-format-aside', 'wp_template' ) );
+		$this->assertNull( get_block_template( 'other-theme//single-format-aside' ) );
+	}
+
+	/**
+	 * A direct lookup of a slug the active theme ships returns the theme's file.
+	 */
+	public function test_direct_lookup_theme_owned_slug_served_by_theme() {
+		add_filter( 'pfbt_register_format_templates', '__return_true' );
+		$this->use_theme( 'pfbt-format-theme' );
+
+		$request  = new WP_REST_Request( 'GET', '/wp/v2/templates/pfbt-format-theme//single-format-aside' );
+		$response = rest_do_request( $request );
+
+		$this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+		$this->assertSame( 'theme', $response->get_data()['source'] );
+		$this->assertSame( 'theme', get_block_template( 'pfbt-format-theme//single-format-aside' )->source );
+	}
+
+	/**
+	 * The plugin's own namespace is still served by direct lookup with templates on.
+	 */
+	public function test_direct_lookup_plugin_namespace_served() {
+		add_filter( 'pfbt_register_format_templates', '__return_true' );
+
+		$template = PFBT_Format_Styles::get_block_file_template( null, 'post-formats-for-block-themes//single-format-aside', 'wp_template' );
+
+		$this->assertInstanceOf( 'WP_Block_Template', $template );
+		$this->assertSame( 'plugin', $template->source );
+	}
+
+	/**
+	 * The repair scan asks core about each slug once, not once per post.
+	 */
+	public function test_scan_looks_up_each_slug_once() {
+		foreach ( range( 1, 3 ) as $n ) {
+			$this->post( 'aside', 'single-format-aside' );
+		}
+		$lookups = 0;
+		add_filter(
+			'get_block_templates',
+			function ( $templates, $query ) use ( &$lookups ) {
+				if ( array( 'single-format-aside' ) === ( $query['slug__in'] ?? null ) ) {
+					++$lookups;
+				}
+				return $templates;
+			},
+			10,
+			2
+		);
+
+		$this->repair( 'scan_templates' );
+
+		$this->assertSame( 1, $lookups );
 	}
 }

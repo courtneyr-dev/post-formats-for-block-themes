@@ -247,19 +247,4 @@ class Test_Template_Hooks_Opt_In extends WP_UnitTestCase {
 
 		$this->assertArrayHasKey( 'single-format-aside', get_default_block_template_types() );
 	}
-
-	/**
-	 * The template-type warning suppression applies only with the opt-in.
-	 */
-	public function test_warning_suppression_follows_the_opt_in() {
-		$this->assertTrue( function_exists( 'pfbt_suppress_format_template_type_warning' ), 'The suppression handler must be a named, testable function.' );
-		$args = array( E_WARNING, 'Undefined array key "single-format-aside"', ABSPATH . WPINC . '/block-template.php', 10 );
-
-		$this->assertFalse( pfbt_suppress_format_template_type_warning( ...$args ) );
-
-		add_filter( 'pfbt_register_format_templates', '__return_true' );
-
-		$this->assertTrue( pfbt_suppress_format_template_type_warning( ...$args ) );
-		$this->assertFalse( pfbt_suppress_format_template_type_warning( E_WARNING, 'Undefined array key "other"', ABSPATH . WPINC . '/block-template.php', 10 ) );
-	}
 }

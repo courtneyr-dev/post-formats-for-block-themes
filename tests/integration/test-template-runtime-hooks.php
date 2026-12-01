@@ -36,7 +36,6 @@ class Test_Template_Runtime_Hooks extends WP_UnitTestCase {
 		while ( $this->pushed-- > 0 ) {
 			restore_error_handler();
 		}
-		unset( $GLOBALS['pfbt_previous_error_handler'] );
 		remove_all_filters( 'pfbt_register_format_templates' );
 		parent::tear_down();
 	}
@@ -63,53 +62,132 @@ class Test_Template_Runtime_Hooks extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Install the plugin's handler the way the plugin does, counting it if it pushed one.
+	 * The error handler currently installed, without changing it.
+	 *
+	 * @return callable|null
 	 */
-	private function install_plugin_handler() {
-		$this->assertTrue( function_exists( 'pfbt_install_format_template_warning_handler' ), 'The handler must install from a named function, not at file scope.' );
-		if ( pfbt_install_format_template_warning_handler() ) {
-			++$this->pushed;
-		}
-	}
-
-	/**
-	 * Off: nothing installs, and the earlier handler gets the warning.
-	 */
-	public function test_off_earlier_handler_receives_warning() {
-		$this->push_recorder();
-		$this->install_plugin_handler();
-
-		$this->raise_unrelated_warning();
-
-		$this->assertCount( 1, $this->received );
-		$this->assertStringContainsString( 'pfbt-unrelated-key', $this->received[0] );
-	}
-
-	/**
-	 * On: the plugin's handler passes an unrelated warning to the earlier one.
-	 */
-	public function test_on_earlier_handler_still_receives_warning() {
-		add_filter( 'pfbt_register_format_templates', '__return_true' );
-		$this->push_recorder();
-		$this->install_plugin_handler();
-		$this->assertSame( 2, $this->pushed, 'With templates on, the plugin handler should install.' );
-
-		$this->raise_unrelated_warning();
-
-		$this->assertCount( 1, $this->received );
-		$this->assertStringContainsString( 'pfbt-unrelated-key', $this->received[0] );
-	}
-
-	/**
-	 * The handler isn't installed while the plugin file loads.
-	 */
-	public function test_handler_installs_after_themes_load() {
-		$this->assertNotFalse( has_action( 'after_setup_theme', 'pfbt_maybe_install_format_template_warning_handler' ) );
-		$this->assertDoesNotMatchRegularExpression(
-			'/^set_error_handler\(/m',
-			file_get_contents( PFBT_PLUGIN_DIR . 'post-formats-for-block-themes.php' ), // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			'set_error_handler() still runs at file scope.'
+	private function current_handler() {
+		$current = set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+			static function () {
+				return false;
+			}
 		);
+		restore_error_handler();
+		return $current;
+	}
+
+	/**
+	 * No plugin code installs an error handler for longer than one call:
+	 * every set_error_handler() sits in a function that restores it in a
+	 * finally block, and nothing installs one on a load hook.
+	 */
+	public function test_no_global_error_handler() {
+		$files = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( PFBT_PLUGIN_DIR, FilesystemIterator::SKIP_DOTS ) );
+		$found = 0;
+		foreach ( $files as $file ) {
+			$path = $file->getPathname();
+			if ( '.php' !== substr( $path, -4 ) || preg_match( '#/(tests|vendor|node_modules|build)/#', $path ) ) {
+				continue;
+			}
+			$source = (string) file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			$calls  = preg_match_all( '/(?<![\w>])set_error_handler\(/', $source );
+			if ( ! $calls ) {
+				continue;
+			}
+			$found += $calls;
+			$this->assertSame( $calls, preg_match_all( '/finally\s*\{\s*restore_error_handler\(\s*\);/', $source ), "{$path}: every set_error_handler() must be undone in a finally block." );
+		}
+		$this->assertSame( 1, $found, 'Expected exactly one scoped set_error_handler() in plugin code.' );
+		$this->assertFalse( has_action( 'after_setup_theme', 'pfbt_maybe_install_format_template_warning_handler' ) );
+		$this->assertFalse( function_exists( 'pfbt_install_format_template_warning_handler' ) );
+	}
+
+	/**
+	 * Off and on, the plugin's template code leaves the earlier handler in place.
+	 */
+	public function test_template_code_leaves_earlier_handler_in_place() {
+		$this->push_recorder();
+		$recorder = $this->current_handler();
+		$previous = get_stylesheet();
+		switch_theme( 'twentytwentyfive' );
+		set_current_screen( 'edit' );
+
+		foreach ( array( '__return_false', '__return_true' ) as $cb ) {
+			remove_all_filters( 'pfbt_register_format_templates' );
+			add_filter( 'pfbt_register_format_templates', $cb );
+			PFBT_Format_Styles::add_block_templates( array(), array( 'post_type' => 'post' ), 'wp_template' );
+			get_block_templates( array( 'post_type' => 'post' ), 'wp_template' );
+			$this->assertSame( $recorder, $this->current_handler(), "{$cb}: the earlier handler was replaced." );
+		}
+
+		set_current_screen( 'front' );
+		switch_theme( $previous );
+		$this->raise_unrelated_warning();
+		$this->assertCount( 1, $this->received );
+	}
+
+	/**
+	 * Inside the scoped window the targeted warning is silenced, any other
+	 * warning reaches the earlier handler, and nesting the window is harmless.
+	 */
+	public function test_scoped_window_suppresses_only_the_targeted_warning() {
+		$this->assertTrue( function_exists( 'pfbt_with_template_type_warnings_suppressed' ), 'The suppression must be a scoped helper.' );
+		$this->push_recorder();
+		$recorder = $this->current_handler();
+
+		$result = pfbt_with_template_type_warnings_suppressed(
+			function () {
+				$types = array();
+				$unused = $types['single-format-aside'];
+				return pfbt_with_template_type_warnings_suppressed(
+					function () {
+						$this->raise_unrelated_warning();
+						return 'inner';
+					}
+				);
+			}
+		);
+
+		$this->assertSame( 'inner', $result );
+		$this->assertCount( 1, $this->received, 'Only the unrelated warning should reach the earlier handler.' );
+		$this->assertStringContainsString( 'pfbt-unrelated-key', $this->received[0] );
+		$this->assertSame( $recorder, $this->current_handler(), 'The window did not restore the earlier handler.' );
+
+		$this->raise_unrelated_warning();
+		$this->assertCount( 2, $this->received );
+	}
+
+	/**
+	 * A handler that returns nothing still counts as having handled the
+	 * warning: the window passes on its result, not (bool) null.
+	 */
+	public function test_scoped_window_respects_a_void_earlier_handler() {
+		$calls = 0;
+		set_error_handler( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+			function () use ( &$calls ) {
+				++$calls;
+			},
+			E_WARNING
+		);
+		++$this->pushed;
+
+		error_clear_last();
+		pfbt_with_template_type_warnings_suppressed(
+			function () {
+				$this->raise_unrelated_warning();
+			}
+		);
+
+		$this->assertSame( 1, $calls );
+		$this->assertNull( error_get_last(), 'PHP\'s own handler ran too: the window turned the void handler\'s null into false.' );
+	}
+
+	/**
+	 * Dead template code is gone rather than left ungated.
+	 */
+	public function test_unused_template_assigners_removed() {
+		$this->assertFalse( method_exists( 'PFBT_Format_Styles', 'on_format_change' ) );
+		$this->assertFalse( method_exists( 'PFBT_Format_Styles', 'auto_assign_template' ) );
 	}
 
 	/**

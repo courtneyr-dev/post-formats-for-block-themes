@@ -7,13 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Next release: 1.2.0. The new template default changes what format posts render, so this is a minor release, not 1.1.13.
+
 ### Changed
 
-- The plugin no longer adds templates to any theme by default. The `pfbt_register_format_templates` filter now defaults to `false`; it gates the `get_block_templates` injection of the nine `single-format-*` templates and the "Default" pseudo-template, the lookup of those templates by id, and their automatic assignment when a format post is saved. Return `true` to keep the old behavior. The `register_block_template()` set stays behind the `pfbt_use_block_templates` option, also off by default.
+- The plugin no longer adds templates to any theme by default. `pfbt_register_format_templates` now defaults to `false`, and every legacy template hook checks it: the `get_block_templates` injection of the nine `single-format-*` templates and the "Default" pseudo-template, their lookup by id, the `single-format-*` template types, the template-type warning suppression, the REST template and post responses, and the automatic assignment and clearing on save.
+- Visible consequence: a format post that stored `single-format-{format}` (bare, or `post-formats-for-block-themes//single-format-{format}`) now renders the theme's `single` template. A Site Editor customization of a `single-format-*` template keeps rendering. To keep the plugin's templates, add `add_filter( 'pfbt_register_format_templates', '__return_true' );`.
+- With the opt-in on, saving clears or assigns only the plugin's own `single-format-*` assignments; a theme or user template is never changed. A stored namespaced id now resolves to its format template.
+- The repair tool's Template Assignments section follows the opt-in: with templates off it flags stale `single-format-*` assignments and clears them; it never flags or changes a theme template, and with templates on it writes the bare slug.
+- Abilities report an empty `template_slug` (and `template` in `list-formats`) while format templates are off.
 
 ### Added
 
-- A "Side rule" block style variation for `core/quote` (`is-style-pfbt-quote`): a 4px solid left border in the quote's text color, with `spacing--medium` left padding (1.25rem when the theme has no `medium` preset). It replaces the global `core/quote` rule removed in #99 for themes that want it, and a plain quote keeps the theme's styling.
+- A "Side rule (plugin)" block style for `core/quote` (`is-style-pfbt-quote`): `border-inline-start: 4px solid currentcolor` and `padding-inline-start: var(--wp--preset--spacing--medium, 1.25rem)`, so the rule follows the quote's text color and sits on the right in RTL. It replaces the global `core/quote` rule removed in #99 for themes that want it; a plain quote keeps the theme's styling.
 
 ## [1.1.12] - 2026-11-13
 

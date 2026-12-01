@@ -290,7 +290,7 @@ add_filter( 'pfbt_enqueue_format_styles', '__return_false' );
 add_filter( 'pfbt_merge_format_palette', '__return_false' );
 
 // The plugin's get_block_templates additions (the single-format-*
-// templates) are off by default from 1.1.13. Returning false keeps them
+// templates) are off by default from 1.2.0. Returning false keeps them
 // off on older versions too; return true to turn them on.
 add_filter( 'pfbt_register_format_templates', '__return_false' );
 

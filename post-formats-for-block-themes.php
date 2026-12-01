@@ -50,6 +50,11 @@ define( 'PFBT_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
  * @return array Modified template types.
  */
 function pfbt_register_template_types_early( $template_types ) {
+	// Legacy format template types exist only while those templates are served (1.2.0+).
+	if ( ! class_exists( 'PFBT_Format_Styles' ) || ! PFBT_Format_Styles::format_templates_enabled() ) {
+		return $template_types;
+	}
+
 	$format_types = array(
 		'single-format-aside',
 		'single-format-gallery',
@@ -89,36 +94,37 @@ add_filter( 'default_template_types', 'pfbt_register_template_types_early', 1 );
  */
 
 /**
- * Suppress template type warnings from WordPress core timing issue
+ * Suppress core's template-type warning for the legacy format templates.
  *
  * WordPress core's get_block_templates() checks template types before
  * the default_template_types filter runs, causing "Undefined array key"
- * warnings for plugin-registered template types.
+ * warnings for plugin-registered template types. Only that warning, for
+ * a single-format-* type raised in block-template.php, is suppressed;
+ * every other error passes through.
  *
- * This error handler is REQUIRED (not debug code) because:
- * - Prevents warnings from displaying to users during development
- * - Prevents modal overlapping issues caused by error output
- * - Only suppresses our specific template type warnings
- * - All other errors pass through normally
- *
- * This is a workaround for WordPress core issue, not a development tool.
+ * Applies only while those templates are served (1.2.0+): with the
+ * opt-in off the plugin registers no single-format-* templates, so
+ * there's nothing to suppress and every warning passes through.
  *
  * @since 1.0.0
+ * @since 1.2.0 A named function; suppresses nothing unless format templates are on.
+ *
+ * @param int    $errno   Error level.
+ * @param string $errstr  Message.
+ * @param string $errfile File.
+ * @param int    $errline Line.
+ * @return bool True to suppress this warning, false to pass it on.
  */
+function pfbt_suppress_format_template_type_warning( $errno, $errstr, $errfile, $errline ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- PHP error handler signature.
+	if ( ! class_exists( 'PFBT_Format_Styles' ) || ! PFBT_Format_Styles::format_templates_enabled() ) {
+		return false;
+	}
+	return false !== strpos( $errfile, 'block-template.php' ) &&
+		false !== strpos( $errstr, 'single-format-' ) &&
+		( false !== strpos( $errstr, 'Undefined array key' ) || false !== strpos( $errstr, 'Undefined index' ) );
+}
 // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Required to suppress WordPress core timing issue with custom template types. See explanation above.
-set_error_handler(
-	function ( $errno, $errstr, $errfile, $errline ) {
-		// Only suppress our specific template type warnings from WordPress core.
-		if ( false !== strpos( $errfile, 'block-template.php' ) &&
-			false !== strpos( $errstr, 'single-format-' ) &&
-			( false !== strpos( $errstr, 'Undefined array key' ) ||
-				false !== strpos( $errstr, 'Undefined index' ) ) ) {
-			return true; // Suppress only this specific warning.
-		}
-		return false; // Let all other errors through normally.
-	},
-	E_WARNING
-);
+set_error_handler( 'pfbt_suppress_format_template_type_warning', E_WARNING );
 
 /**
  * Load plugin text domain for translations

@@ -226,7 +226,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<h3><?php esc_html_e( 'Fix Template Assignments', 'post-formats-for-block-themes' ); ?></h3>
 
 				<p class="description">
-					<?php esc_html_e( 'The following posts have incorrect template assignments. This can happen after plugin updates or changes to the template system.', 'post-formats-for-block-themes' ); ?>
+					<?php if ( $template_results['templates_enabled'] ?? true ) : ?>
+						<?php esc_html_e( 'The following posts have incorrect template assignments. This can happen after plugin updates or changes to the template system.', 'post-formats-for-block-themes' ); ?>
+					<?php else : ?>
+						<?php esc_html_e( 'The following posts still point at a format template from an earlier version. Format templates are off, so WordPress already shows these posts with your theme\'s template. Fixing clears the old assignment.', 'post-formats-for-block-themes' ); ?>
+					<?php endif; ?>
 				</p>
 
 				<form method="post" action="" id="pfbt-fix-templates-form">

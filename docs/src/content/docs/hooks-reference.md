@@ -48,15 +48,19 @@ add_filter( 'pfbt_merge_format_palette', '__return_false' );
 
 In 2.0 this filter is a no-op since the plugin no longer ships palette entries — kept for backward compatibility with 1.x consumers.
 
-#### `pfbt_register_format_templates` (1.2.4+)
+#### `pfbt_register_format_templates`
 
-Whether to inject the plugin's `single-format-{slug}` templates into template queries. Defaults to `false` from 1.1.13; before that it defaulted to `true`.
+Whether the plugin serves its legacy `single-format-{slug}` templates. Defaults to `false` from 1.2.0; before that it defaulted to `true`.
 
 ```php
 add_filter( 'pfbt_register_format_templates', '__return_true' );
 ```
 
-Gates the `add_block_templates()` body, the `pre_get_block_file_template` lookup for `single-format-*` ids, and the automatic `single-format-{slug}` assignment on save, all in `class-format-styles.php`. For templates registered through `register_block_template()`, use the `pfbt_use_block_templates` option instead.
+Gates every legacy template hook in `class-format-styles.php` and the main plugin file: the `get_block_templates` injection, the `pre_get_block_file_template` lookup, the `single-format-*` template types and warning suppression, the REST template and post responses, and the automatic assignment on save. The repair tool and abilities follow it too.
+
+What changes when you upgrade with it off: a format post that stored `single-format-{format}` renders the theme's `single` template. A Site Editor customization of that template keeps rendering. Return `true` to get the 1.1.x behavior back; saving then assigns or clears only the plugin's own `single-format-*` assignments, never a theme template.
+
+For templates registered through `register_block_template()`, use the `pfbt_use_block_templates` option instead.
 
 ---
 

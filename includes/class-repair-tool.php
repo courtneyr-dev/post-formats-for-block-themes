@@ -251,8 +251,9 @@ class PFBT_Repair_Tool {
 			'post_status'    => array( 'publish', 'draft', 'future', 'pending', 'private' ),
 		);
 
-		$posts         = get_posts( $args );
-		$issues        = array();
+		$posts             = get_posts( $args );
+		$templates_enabled = PFBT_Format_Styles::format_templates_enabled();
+		$issues            = array();
 		$correct_count = 0;
 		$scanned_count = 0;
 
@@ -261,18 +262,24 @@ class PFBT_Repair_Tool {
 			$format           = get_post_format( $post->ID ) ? get_post_format( $post->ID ) : 'standard';
 			$current_template = get_post_meta( $post->ID, '_wp_page_template', true );
 
-			// Determine expected template.
-			if ( 'standard' === $format ) {
-				$expected_template = '';
-			} else {
-				$expected_template = 'post-formats-for-block-themes//single-format-' . $format;
-			}
+			/*
+			 * A theme or user template is never an issue. With format
+			 * templates off (1.2.0 default) the only issue is a stale
+			 * plugin assignment, which the fix clears; with them on, a
+			 * format post should carry its format template.
+			 */
+			$is_plugin_template = PFBT_Format_Styles::is_format_template( $current_template );
+			$is_unassigned      = in_array( (string) $current_template, array( '', 'default' ), true );
 
-			// Check if correct.
-			if ( 'standard' === $format ) {
-				$is_correct = empty( $current_template ) || 'default' === $current_template;
+			if ( ! $is_unassigned && ! $is_plugin_template ) {
+				$expected_template = $current_template;
+				$is_correct        = true;
+			} elseif ( ! $templates_enabled || 'standard' === $format ) {
+				$expected_template = '';
+				$is_correct        = ! $is_plugin_template;
 			} else {
-				$is_correct = $current_template === $expected_template;
+				$expected_template = 'single-format-' . $format;
+				$is_correct        = $is_plugin_template && 'single-format-' . $format === substr( $current_template, (int) strrpos( '//' . $current_template, '//' ) );
 			}
 
 			if ( ! $is_correct ) {
@@ -290,10 +297,11 @@ class PFBT_Repair_Tool {
 		}
 
 		return array(
-			'total_scanned' => $scanned_count,
-			'correct'       => $correct_count,
-			'issues'        => $issues,
-			'issue_count'   => count( $issues ),
+			'total_scanned'     => $scanned_count,
+			'correct'           => $correct_count,
+			'issues'            => $issues,
+			'issue_count'       => count( $issues ),
+			'templates_enabled' => $templates_enabled,
 		);
 	}
 
@@ -340,13 +348,23 @@ class PFBT_Repair_Tool {
 			return false;
 		}
 
-		// Set correct template based on format.
-		if ( 'standard' === $format ) {
-			delete_post_meta( $post_id, '_wp_page_template' );
-		} else {
-			$template_id = 'post-formats-for-block-themes//single-format-' . $format;
-			update_post_meta( $post_id, '_wp_page_template', $template_id );
+		$current = (string) get_post_meta( $post_id, '_wp_page_template', true );
+
+		// A theme or user template is never changed.
+		if ( ! in_array( $current, array( '', 'default' ), true ) && ! PFBT_Format_Styles::is_format_template( $current ) ) {
+			return true;
 		}
+
+		// Templates off, or a standard post: clear the plugin's assignment.
+		if ( ! PFBT_Format_Styles::format_templates_enabled() || 'standard' === $format ) {
+			if ( PFBT_Format_Styles::is_format_template( $current ) ) {
+				delete_post_meta( $post_id, '_wp_page_template' );
+			}
+			return true;
+		}
+
+		// The bare slug, as the save hook and the editor store it.
+		update_post_meta( $post_id, '_wp_page_template', 'single-format-' . sanitize_key( $format ) );
 
 		return true;
 	}

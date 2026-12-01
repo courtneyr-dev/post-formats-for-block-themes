@@ -64,6 +64,7 @@ class PFBT_Format_Styles {
 		add_filter( 'rest_prepare_post', array( __CLASS__, 'filter_post_rest_response' ), 10, 3 );
 		add_filter( 'default_page_template_title', array( __CLASS__, 'fix_template_display_name' ), 10, 2 );
 		add_action( 'updated_post_meta', array( __CLASS__, 'watch_template_meta_changes' ), 10, 4 );
+		add_filter( 'single_template_hierarchy', array( __CLASS__, 'normalize_single_template_hierarchy' ) );
 	}
 
 	/**
@@ -75,7 +76,7 @@ class PFBT_Format_Styles {
 	 * @param bool            $creating True when creating a post, false when updating.
 	 */
 	public static function rest_assign_template_early( $post, $request, $creating ) {
-		if ( 'post' !== $post->post_type ) {
+		if ( ! self::format_templates_enabled() || 'post' !== $post->post_type ) {
 			return;
 		}
 
@@ -83,8 +84,8 @@ class PFBT_Format_Styles {
 		if ( $request->has_param( 'format' ) ) {
 			$format = $request->get_param( 'format' );
 			// Standard format (false, empty, or 'standard' string)
-			if ( empty( $format ) || 'standard' === $format || false === $format ) {
-				// Force delete any format template immediately
+			if ( ( empty( $format ) || 'standard' === $format ) && self::is_format_template( get_post_meta( $post->ID, '_wp_page_template', true ) ) ) {
+				// Clear the plugin's own assignment; a theme template stays.
 				delete_post_meta( $post->ID, '_wp_page_template' );
 				self::debug_log( "PFBT EARLY: Cleared template for post {$post->ID} due to standard format in request" );
 			}
@@ -100,6 +101,10 @@ class PFBT_Format_Styles {
 	 * @param bool            $creating True when creating a post, false when updating.
 	 */
 	public static function rest_assign_template( $post, $request, $creating ) {
+		if ( ! self::format_templates_enabled() ) {
+			return;
+		}
+
 		// Only handle posts
 		if ( 'post' !== $post->post_type ) {
 			return;
@@ -133,11 +138,6 @@ class PFBT_Format_Styles {
 			return;
 		}
 
-		// Auto-assignment points posts at the format templates, so it runs only when they're served.
-		if ( ! self::format_templates_enabled() ) {
-			return;
-		}
-
 		// Check if user has manual override active
 		$has_manual_override = get_post_meta( $post->ID, '_pfbt_manual_template', true );
 
@@ -166,7 +166,7 @@ class PFBT_Format_Styles {
 		// Auto-assign template based on format (no manual override)
 		if ( 'standard' === $current_format ) {
 			// Standard format should NEVER have a format template
-			if ( $current_template && strpos( $current_template, 'single-format-' ) === 0 ) {
+			if ( self::is_format_template( $current_template ) ) {
 				delete_post_meta( $post->ID, '_wp_page_template' );
 				self::debug_log( "PFBT REST: ❌ CLEARED format template for standard post {$post->ID}, was: {$current_template}" );
 
@@ -181,7 +181,8 @@ class PFBT_Format_Styles {
 		} else {
 			// Format post should have matching format template
 			$expected_template = 'single-format-' . $current_format;
-			if ( $current_template !== $expected_template ) {
+			// Assign only over nothing or the plugin's own assignment, never over a theme template.
+			if ( $current_template !== $expected_template && ( in_array( (string) $current_template, array( '', 'default' ), true ) || self::is_format_template( $current_template ) ) ) {
 				update_post_meta( $post->ID, '_wp_page_template', $expected_template );
 				self::debug_log( "PFBT REST: ✅ Auto-assigned template {$expected_template} for post {$post->ID} (format: {$current_format})" );
 			} else {
@@ -224,6 +225,10 @@ class PFBT_Format_Styles {
 	 * @param array  $old_tt_ids Old array of term taxonomy IDs.
 	 */
 	public static function on_format_change( $object_id, $terms, $tt_ids, $taxonomy, $append, $old_tt_ids ) {
+		if ( ! self::format_templates_enabled() ) {
+			return;
+		}
+
 		// Only handle post_format taxonomy
 		if ( 'post_format' !== $taxonomy ) {
 			return;
@@ -275,6 +280,10 @@ class PFBT_Format_Styles {
 	 * @return WP_REST_Response Modified response.
 	 */
 	public static function filter_post_rest_response( $response, $post, $request ) {
+		if ( ! self::format_templates_enabled() ) {
+			return $response;
+		}
+
 		// Only handle posts
 		if ( 'post' !== $post->post_type ) {
 			return $response;
@@ -306,6 +315,10 @@ class PFBT_Format_Styles {
 	 * @return array Modified query parameters.
 	 */
 	public static function filter_rest_template_query( $args, $request ) {
+		if ( ! self::format_templates_enabled() ) {
+			return $args;
+		}
+
 		self::debug_log( 'PFBT REST QUERY: Template query args: ' . wp_json_encode( $args ) );
 
 		// If querying for post templates, ensure 'single' is explicitly included
@@ -339,6 +352,10 @@ class PFBT_Format_Styles {
 	 * @return WP_REST_Response Modified response with template metadata.
 	 */
 	public static function hide_format_templates_from_rest( $response, $template, $request ) {
+		if ( ! self::format_templates_enabled() ) {
+			return $response;
+		}
+
 		// Log ALL templates going through REST API
 		self::debug_log( "PFBT REST FILTER: Processing template '{$template->slug}' for REST response" );
 
@@ -375,6 +392,10 @@ class PFBT_Format_Styles {
 	 * @return string Modified title.
 	 */
 	public static function fix_template_display_name( $title, $template ) {
+		if ( ! self::format_templates_enabled() ) {
+			return $title;
+		}
+
 		// Only for posts with format templates
 		if ( strpos( $template, 'single-format-' ) === 0 ) {
 			$format      = str_replace( 'single-format-', '', $template );
@@ -397,27 +418,16 @@ class PFBT_Format_Styles {
 		 * Opt-in side rule for core/quote. A plain quote keeps the theme's
 		 * styling; only quotes that choose this variation get the rule.
 		 * The border uses the quote's own text color, so the variation
-		 * follows any theme palette and the author's text color.
+		 * follows any theme palette and the author's text color. Logical
+		 * properties put it on the inline-start side in RTL languages, which
+		 * theme.json-style `style_data` (physical sides only) can't express.
 		 */
 		register_block_style(
 			'core/quote',
 			array(
-				'name'       => 'pfbt-quote',
-				'label'      => __( 'Side rule', 'post-formats-for-block-themes' ),
-				'style_data' => array(
-					'border'  => array(
-						'left' => array(
-							'width' => '4px',
-							'style' => 'solid',
-							'color' => 'currentcolor',
-						),
-					),
-					'spacing' => array(
-						'padding' => array(
-							'left' => 'var(--wp--preset--spacing--medium, 1.25rem)',
-						),
-					),
-				),
+				'name'         => 'pfbt-quote',
+				'label'        => __( 'Side rule (plugin)', 'post-formats-for-block-themes' ),
+				'inline_style' => '.wp-block-quote.is-style-pfbt-quote{border-inline-start:4px solid currentcolor;padding-inline-start:var(--wp--preset--spacing--medium, 1.25rem);}',
 			)
 		);
 
@@ -463,7 +473,7 @@ class PFBT_Format_Styles {
 	 * register_block_template() have their own opt-in
 	 * (`pfbt_use_block_templates`).
 	 *
-	 * @since 1.1.13
+	 * @since 1.2.0
 	 *
 	 * @return bool
 	 */
@@ -472,7 +482,7 @@ class PFBT_Format_Styles {
 		 * Whether to inject the plugin's `single` + format-specific templates.
 		 *
 		 * @since 1.2.4
-		 * @since 1.1.13 Defaults to false.
+		 * @since 1.2.0 Defaults to false.
 		 *
 		 * @param bool $register Default false. Return true to add the
 		 *                       format templates to template queries,
@@ -482,11 +492,57 @@ class PFBT_Format_Styles {
 	}
 
 	/**
+	 * Whether a stored template is one the plugin assigns.
+	 *
+	 * Matches `single-format-{format}` bare or namespaced
+	 * (`post-formats-for-block-themes//single-format-{format}`, which the
+	 * repair tool wrote before 1.2.0). Anything else belongs to the theme
+	 * or the user, and the plugin never changes it.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param string $template Stored `_wp_page_template` value.
+	 * @return bool
+	 */
+	public static function is_format_template( $template ) {
+		$template = (string) $template;
+		$slash    = strrpos( $template, '//' );
+		$slug     = false === $slash ? $template : substr( $template, $slash + 2 );
+		return 0 === strpos( $slug, 'single-format-' );
+	}
+
+	/**
+	 * Map the namespaced format-template id in a single-post hierarchy to its slug.
+	 *
+	 * Core adds a post's stored template to the hierarchy as-is, and
+	 * template queries match by slug, so a stored
+	 * `post-formats-for-block-themes//single-format-aside` never matched.
+	 * Runs only with the opt-in; otherwise the hierarchy is core's.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param string[] $templates Template hierarchy.
+	 * @return string[]
+	 */
+	public static function normalize_single_template_hierarchy( $templates ) {
+		if ( ! self::format_templates_enabled() ) {
+			return $templates;
+		}
+		$prefix = 'post-formats-for-block-themes//';
+		foreach ( $templates as $i => $template ) {
+			if ( 0 === strpos( $template, $prefix ) && self::is_format_template( $template ) ) {
+				$templates[ $i ] = substr( $template, strlen( $prefix ) );
+			}
+		}
+		return $templates;
+	}
+
+	/**
 	 * Add format templates to the block templates list
 	 *
 	 * @since 1.0.0
 	 * @since 1.2.4 Added `pfbt_register_format_templates` filter for opt-out.
-	 * @since 1.1.13 Off by default. A theme opts in by returning true:
+	 * @since 1.2.0 Off by default. A theme opts in by returning true:
 	 *
 	 *     add_filter( 'pfbt_register_format_templates', '__return_true' );
 	 *
@@ -996,6 +1052,10 @@ class PFBT_Format_Styles {
 	 * @param WP_Post $post    Post object.
 	 */
 	public static function auto_assign_template( $post_id, $post ) {
+		if ( ! self::format_templates_enabled() ) {
+			return;
+		}
+
 		// Skip autosaves and revisions.
 		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
 			return;

@@ -23,7 +23,7 @@
 	cursor: pointer;
 }
 
-.pfbt-icon-set-option.is-selected {
+.pfbt-icon-set-option:has(input:checked) {
 	border-color: var(--wp-admin-theme-color, currentcolor);
 	border-width: 3px;
 }
@@ -63,7 +63,7 @@
 		border-width: 3px;
 	}
 
-	.pfbt-icon-set-option.is-selected {
+	.pfbt-icon-set-option:has(input:checked) {
 		border-width: 5px;
 	}
 }

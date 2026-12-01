@@ -135,4 +135,34 @@ test.describe( 'Post Format Repair admin review', () => {
 		).toBeVisible();
 		await expectNoPluginInlineStyles( page );
 	} );
+
+	test( 'the selected icon set card follows the checked radio', async ( {
+		page,
+	} ) => {
+		await page.goto( '/wp-admin/options-general.php?page=pfbt-settings' );
+		const cards = page.locator( '.pfbt-icon-set-option' );
+		expect( await cards.count(), 'at least two icon sets' ).toBeGreaterThan(
+			1
+		);
+		const checked = page.locator( '.pfbt-icon-set-option:has(input:checked)' );
+		await expect( checked ).toHaveCount( 1 );
+		const before = await checked.getAttribute( 'for' );
+		const other = page
+			.locator( '.pfbt-icon-set-option:not(:has(input:checked))' )
+			.first();
+		const otherFor = await other.getAttribute( 'for' );
+		const width = ( loc ) =>
+			loc.evaluate( ( el ) => getComputedStyle( el ).borderTopWidth );
+
+		expect( await width( other ) ).toBe( '2px' );
+		await page.locator( `#${ otherFor }` ).check();
+		await expect( page.locator( `label[for="${ otherFor }"]` ) ).toHaveCSS(
+			'border-top-width',
+			'3px'
+		);
+		await expect( page.locator( `label[for="${ before }"]` ) ).toHaveCSS(
+			'border-top-width',
+			'2px'
+		);
+	} );
 } );

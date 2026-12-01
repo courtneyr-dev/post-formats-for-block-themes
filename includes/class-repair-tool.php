@@ -253,6 +253,7 @@ class PFBT_Repair_Tool {
 
 		$posts             = get_posts( $args );
 		$templates_enabled = PFBT_Format_Styles::format_templates_enabled();
+		PFBT_Format_Styles::start_ownership_cache();
 		$issues            = array();
 		$correct_count = 0;
 		$scanned_count = 0;
@@ -264,12 +265,12 @@ class PFBT_Repair_Tool {
 
 			/*
 			 * A site-owned template (see PFBT_Format_Styles::is_plugin_owned_template())
-			 * is never an issue, and with templates on neither is a template
-			 * an author chose. With templates off (1.2.0 default) the only
+			 * is never an issue, and neither is a template an author chose,
+			 * with templates on or off. With templates off (1.2.0 default) the only
 			 * issue is a stale plugin-owned assignment, which the fix clears;
 			 * with them on, a format post should carry its format template.
 			 */
-			$is_manual          = $templates_enabled && get_post_meta( $post->ID, '_pfbt_manual_template', true );
+			$is_manual          = (bool) get_post_meta( $post->ID, '_pfbt_manual_template', true );
 			$is_plugin_template = PFBT_Format_Styles::plugin_may_change_template( $post->ID, $current_template );
 			$is_unassigned      = in_array( (string) $current_template, array( '', 'default' ), true );
 
@@ -298,6 +299,8 @@ class PFBT_Repair_Tool {
 				++$correct_count;
 			}
 		}
+
+		PFBT_Format_Styles::stop_ownership_cache();
 
 		return array(
 			'total_scanned'     => $scanned_count,
@@ -356,8 +359,8 @@ class PFBT_Repair_Tool {
 		$enabled = PFBT_Format_Styles::format_templates_enabled();
 		$owned   = PFBT_Format_Styles::plugin_may_change_template( $post_id, $current );
 
-		// A site-owned template, or with templates on one an author chose, is never changed.
-		if ( ( $enabled && get_post_meta( $post_id, '_pfbt_manual_template', true ) ) || ( ! in_array( $current, array( '', 'default' ), true ) && ! $owned ) ) {
+		// A site-owned template, or one an author chose, is never changed, with templates on or off.
+		if ( get_post_meta( $post_id, '_pfbt_manual_template', true ) || ( ! in_array( $current, array( '', 'default' ), true ) && ! $owned ) ) {
 			return true;
 		}
 

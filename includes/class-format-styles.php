@@ -64,8 +64,6 @@ class PFBT_Format_Styles {
 		add_filter( 'wp_theme_json_data_theme', array( __CLASS__, 'merge_theme_json' ) );
 		add_filter( 'get_block_templates', array( __CLASS__, 'add_block_templates' ), 10, 3 );
 		add_filter( 'pre_get_block_file_template', array( __CLASS__, 'get_block_file_template' ), 10, 3 );
-		// Taxonomy handler disabled - causes conflicts with REST API handler
-		// add_action( 'set_object_terms', array( __CLASS__, 'on_format_change' ), 10, 6 );
 		add_action( 'rest_after_insert_post', array( __CLASS__, 'rest_assign_template' ), 999, 3 );
 		add_action( 'rest_insert_post', array( __CLASS__, 'rest_assign_template_early' ), 1, 3 );
 		add_filter( 'rest_wp_template_query', array( __CLASS__, 'filter_rest_template_query' ), 10, 2 );
@@ -223,62 +221,6 @@ class PFBT_Format_Styles {
 		}
 	}
 
-	/**
-	 * Handle format change via taxonomy
-	 *
-	 * Fires when post format taxonomy term is set
-	 *
-	 * @since 1.0.0
-	 * @param int    $object_id  Object ID.
-	 * @param array  $terms      An array of object term IDs or slugs.
-	 * @param array  $tt_ids     An array of term taxonomy IDs.
-	 * @param string $taxonomy   Taxonomy slug.
-	 * @param bool   $append     Whether to append new terms to the old terms.
-	 * @param array  $old_tt_ids Old array of term taxonomy IDs.
-	 */
-	public static function on_format_change( $object_id, $terms, $tt_ids, $taxonomy, $append, $old_tt_ids ) {
-		if ( ! self::format_templates_enabled() ) {
-			return;
-		}
-
-		// Only handle post_format taxonomy
-		if ( 'post_format' !== $taxonomy ) {
-			return;
-		}
-
-		// Get the post
-		$post = get_post( $object_id );
-		if ( ! $post || 'post' !== $post->post_type ) {
-			return;
-		}
-
-		// Extract format from terms
-		// Terms can be slugs like 'post-format-gallery' or empty array for standard
-		$format = 'standard';
-		if ( ! empty( $terms ) ) {
-			// Get first term
-			$term_slug = is_array( $terms ) ? reset( $terms ) : $terms;
-			// Remove 'post-format-' prefix if present
-			if ( is_string( $term_slug ) && strpos( $term_slug, 'post-format-' ) === 0 ) {
-				$format = str_replace( 'post-format-', '', $term_slug );
-			} else {
-				// Might be a term ID, get the actual term
-				$term = get_term( $term_slug, 'post_format' );
-				if ( $term && ! is_wp_error( $term ) ) {
-					$format = str_replace( 'post-format-', '', $term->slug );
-				}
-			}
-		}
-
-		// Assign template based on format
-		if ( 'standard' === $format || empty( $format ) ) {
-			delete_post_meta( $object_id, '_wp_page_template' );
-		} else {
-			$template_slug = 'single-format-' . $format;
-			// Store just the slug (not full ID) so WordPress editor can match it
-			update_post_meta( $object_id, '_wp_page_template', $template_slug );
-		}
-	}
 
 	/**
 	 * Filter post REST API response to fix template display
@@ -537,19 +479,90 @@ class PFBT_Format_Styles {
 		if ( $bare !== $stored ) {
 			return true;
 		}
-		foreach ( get_block_templates( array( 'slug__in' => array( $bare ) ), 'wp_template' ) as $template ) {
-			if ( 'plugin' !== $template->source ) {
-				return false;
+		return ! self::site_owns_slug( $bare );
+	}
+
+	/**
+	 * Per-scan cache of site_owns_slug() answers, or null when off.
+	 *
+	 * @since 1.2.0
+	 * @var array<string,bool>|null
+	 */
+	private static $ownership_cache = null;
+
+	/**
+	 * Cache ownership answers until stop_ownership_cache(), e.g. for one repair scan.
+	 *
+	 * @since 1.2.0
+	 */
+	public static function start_ownership_cache() {
+		self::$ownership_cache = array();
+	}
+
+	/**
+	 * Stop caching ownership answers.
+	 *
+	 * @since 1.2.0
+	 */
+	public static function stop_ownership_cache() {
+		self::$ownership_cache = null;
+	}
+
+	/**
+	 * Whether a template core resolved is this plugin's.
+	 *
+	 * Uses core's own fields, not `source` alone: another plugin's
+	 * registered template also has source `plugin`, and the plugin's own
+	 * template customized in the Site Editor has source `custom`. The
+	 * plugin's are those with `plugin` set to this plugin, an id in this
+	 * plugin's namespace, or origin `plugin` with no other plugin named.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param WP_Block_Template $template Template from core.
+	 * @return bool
+	 */
+	public static function is_pfbt_template( $template ) {
+		$namespace = 'post-formats-for-block-themes';
+		$plugin    = isset( $template->plugin ) ? (string) $template->plugin : '';
+
+		if ( $namespace === $plugin || 0 === strpos( (string) $template->id, $namespace . '//' ) ) {
+			return true;
+		}
+		return 'plugin' === ( $template->origin ?? '' ) && ( '' === $plugin || $namespace === $plugin );
+	}
+
+	/**
+	 * Whether the active theme, the Site Editor or another plugin supplies a template of this slug.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @param string $slug Template slug.
+	 * @return bool
+	 */
+	public static function site_owns_slug( $slug ) {
+		if ( is_array( self::$ownership_cache ) && isset( self::$ownership_cache[ $slug ] ) ) {
+			return self::$ownership_cache[ $slug ];
+		}
+		$owned = false;
+		foreach ( get_block_templates( array( 'slug__in' => array( $slug ) ), 'wp_template' ) as $template ) {
+			if ( ! self::is_pfbt_template( $template ) ) {
+				$owned = true;
+				break;
 			}
 		}
-		return true;
+		if ( is_array( self::$ownership_cache ) ) {
+			self::$ownership_cache[ $slug ] = $owned;
+		}
+		return $owned;
 	}
 
 	/**
 	 * Whether the plugin may change a post's template assignment.
 	 *
-	 * Only a plugin-owned assignment, and with templates on, only when no
-	 * author chose it (`_pfbt_manual_template`).
+	 * Only a plugin-owned assignment, and never one an author chose
+	 * (`_pfbt_manual_template`), with templates on or off, so the choice
+	 * survives if the site opts back in.
 	 *
 	 * @since 1.2.0
 	 *
@@ -558,7 +571,7 @@ class PFBT_Format_Styles {
 	 * @return bool
 	 */
 	public static function plugin_may_change_template( $post_id, $stored ) {
-		if ( self::format_templates_enabled() && get_post_meta( $post_id, '_pfbt_manual_template', true ) ) {
+		if ( get_post_meta( $post_id, '_pfbt_manual_template', true ) ) {
 			return false;
 		}
 		return self::is_plugin_owned_template( $stored );
@@ -696,7 +709,11 @@ class PFBT_Format_Styles {
 				// Try to get the single template directly from the theme
 				// Avoid recursion by using remove_filter temporarily
 				remove_filter( 'get_block_templates', array( __CLASS__, 'add_block_templates' ), 10 );
-				$all_templates = get_block_templates( array(), $template_type );
+				$all_templates = pfbt_with_template_type_warnings_suppressed(
+					static function () use ( $template_type ) {
+						return get_block_templates( array(), $template_type );
+					}
+				);
 				add_filter( 'get_block_templates', array( __CLASS__, 'add_block_templates' ), 10, 3 );
 
 				self::debug_log( 'PFBT: Fetched ' . count( $all_templates ) . ' templates without filter' );
@@ -867,11 +884,21 @@ class PFBT_Format_Styles {
 	 * @return WP_Block_Template|null Template object or null.
 	 */
 	public static function get_block_file_template( $template, $id, $template_type ) {
-		// Extract slug from ID (format: theme//slug).
-		$slug = substr( $id, strpos( $id, '//' ) + 2 );
+		// Extract namespace and slug from the id (format: namespace//slug).
+		$separator = strpos( (string) $id, '//' );
+		if ( false === $separator ) {
+			return $template;
+		}
+		$namespace = substr( $id, 0, $separator );
+		$slug      = substr( $id, $separator + 2 );
 
-		// Check if this is one of our format templates.
-		if ( strpos( $slug, 'single-format-' ) !== 0 || ! self::format_templates_enabled() ) {
+		// Only the plugin's own format templates, and only with the opt-in.
+		if ( 0 !== strpos( $slug, 'single-format-' ) || ! in_array( substr( $slug, strlen( 'single-format-' ) ), self::TEMPLATE_FORMATS, true ) || ! self::format_templates_enabled() ) {
+			return $template;
+		}
+
+		// Another namespace, or a slug the active theme or Site Editor supplies, is not the plugin's to serve.
+		if ( 'post-formats-for-block-themes' !== $namespace && ( get_stylesheet() !== $namespace || self::site_owns_slug( $slug ) ) ) {
 			return $template;
 		}
 
@@ -1097,47 +1124,6 @@ class PFBT_Format_Styles {
 		return $classes;
 	}
 
-	/**
-	 * Automatically assign template based on post format
-	 *
-	 * @since 1.0.0
-	 * @param int     $post_id Post ID.
-	 * @param WP_Post $post    Post object.
-	 */
-	public static function auto_assign_template( $post_id, $post ) {
-		if ( ! self::format_templates_enabled() ) {
-			return;
-		}
-
-		// Skip autosaves and revisions.
-		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
-			return;
-		}
-
-		if ( wp_is_post_revision( $post_id ) ) {
-			return;
-		}
-
-		// Only for posts.
-		if ( 'post' !== $post->post_type ) {
-			return;
-		}
-
-		// Get the post format.
-		$format = get_post_format( $post_id );
-
-		// If no format or standard, don't assign a custom template.
-		if ( ! $format || 'standard' === $format ) {
-			delete_post_meta( $post_id, '_wp_page_template' );
-			return;
-		}
-
-		// Map format to template slug.
-		$template_slug = 'single-format-' . $format;
-
-		// Store just the slug (not full ID) so WordPress editor can match it
-		update_post_meta( $post_id, '_wp_page_template', $template_slug );
-	}
 
 	/**
 	 * Get format color definitions for theme.json

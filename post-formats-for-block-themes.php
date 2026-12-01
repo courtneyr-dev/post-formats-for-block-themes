@@ -118,73 +118,47 @@ add_filter( 'default_template_types', 'pfbt_register_template_types_early', 1 );
  */
 
 /**
- * Suppress core's template-type warning for the legacy format templates.
+ * Run a callback with core's template-type warning for the legacy format templates silenced.
  *
- * WordPress core's get_block_templates() checks template types before
- * the default_template_types filter runs, causing "Undefined array key"
- * warnings for plugin-registered template types. Only that warning, for
- * a single-format-* type raised in block-template.php while format
- * templates are on, is suppressed. Every other error goes to the
- * handler that was installed before this one (Query Monitor, Sentry,
- * a test runner), or to PHP's own handler when there was none.
+ * Core can warn "Undefined array key" for a `single-format-*` template
+ * type while it builds a template list. The plugin installs a handler
+ * only around its own get_block_templates() call and restores the
+ * earlier one in a finally block, so no handler outlives that call and
+ * a nested or repeated call is harmless. The handler listens to
+ * E_WARNING only. Any warning other than that one goes to the handler
+ * that was in place, and its result is returned as-is (a handler that
+ * returns nothing counts as handled, as PHP treats it); with no earlier
+ * handler, PHP's own handler runs.
  *
- * @since 1.0.0
- * @since 1.2.0 A named function that chains to the previous handler.
+ * @since 1.2.0 Replaces the handler that 1.0.0 to 1.1.12 installed for the whole request.
  *
- * @param int    $errno   Error level.
- * @param string $errstr  Message.
- * @param string $errfile File.
- * @param int    $errline Line.
- * @return bool True when the error is handled.
+ * @param callable $callback Code to run.
+ * @return mixed The callback's return value.
  */
-function pfbt_suppress_format_template_type_warning( $errno, $errstr, $errfile, $errline ) {
-	if (
-		E_WARNING === $errno &&
-		pfbt_format_templates_enabled() &&
-		false !== strpos( $errfile, 'block-template.php' ) &&
-		false !== strpos( $errstr, 'single-format-' ) &&
-		( false !== strpos( $errstr, 'Undefined array key' ) || false !== strpos( $errstr, 'Undefined index' ) )
-	) {
-		return true;
+function pfbt_with_template_type_warnings_suppressed( callable $callback ) {
+	$previous = null;
+	// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Scoped to one call and restored in finally.
+	$previous = set_error_handler(
+		static function ( $errno, $errstr, $errfile = '', $errline = 0 ) use ( &$previous ) {
+			if (
+				false !== strpos( $errstr, 'single-format-' ) &&
+				( false !== strpos( $errstr, 'Undefined array key' ) || false !== strpos( $errstr, 'Undefined index' ) )
+			) {
+				return true;
+			}
+			if ( is_callable( $previous ) ) {
+				return false !== call_user_func( $previous, $errno, $errstr, $errfile, $errline );
+			}
+			return false;
+		},
+		E_WARNING
+	);
+	try {
+		return $callback();
+	} finally {
+		restore_error_handler();
 	}
-
-	$previous = $GLOBALS['pfbt_previous_error_handler'] ?? null;
-	if ( is_callable( $previous ) ) {
-		return (bool) call_user_func( $previous, $errno, $errstr, $errfile, $errline );
-	}
-	return false;
 }
-
-/**
- * Install the template-type warning handler when format templates are on.
- *
- * Runs on after_setup_theme at priority 0, after the theme's
- * functions.php can opt in, and keeps the handler it replaces so
- * pfbt_suppress_format_template_type_warning() can pass errors on.
- *
- * @since 1.2.0
- *
- * @return bool Whether a handler was installed.
- */
-function pfbt_install_format_template_warning_handler() {
-	if ( ! pfbt_format_templates_enabled() ) {
-		return false;
-	}
-	// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- Suppresses one core warning; every other error is passed to the previous handler.
-	$GLOBALS['pfbt_previous_error_handler'] = set_error_handler( 'pfbt_suppress_format_template_type_warning' );
-	return true;
-}
-/**
- * Install the warning handler after themes can opt in.
- *
- * @since 1.2.0
- *
- * @return void
- */
-function pfbt_maybe_install_format_template_warning_handler() {
-	pfbt_install_format_template_warning_handler();
-}
-add_action( 'after_setup_theme', 'pfbt_maybe_install_format_template_warning_handler', 0 );
 
 /**
  * Load plugin text domain for translations

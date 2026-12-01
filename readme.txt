@@ -160,7 +160,7 @@ Fix format assignments across your entire site:
 5. Click "Apply All Suggestions", or "Apply" on one row
 6. Verify the changes
 
-Common scenarios: migrating from classic themes, imported content, incorrect manual assignments, exploring your format distribution. The repair tool saves a revision before each change and edits the post's format, not its content. (The separate Template Assignments section on that screen lists posts that still point at a format template from before 1.2.0 and clears those assignments. With format templates turned on, it assigns each format post its format template instead. It never changes a template that belongs to your theme or the Site Editor, even one named single-format-*.)
+Common scenarios: migrating from classic themes, imported content, incorrect manual assignments, exploring your format distribution. The repair tool saves a revision before each change and edits the post's format, not its content. (The separate Template Assignments section on that screen lists posts that still point at one of this plugin's format templates from before 1.2.0. With format templates off, the plugin writes nothing on its own; the section clears such an assignment only when you click Fix, and only when it doesn't render. With format templates on, it assigns each format post its format template instead. It never changes a template from your theme, the Site Editor or another plugin, even one named single-format-*, or a template an author chose for a post. After a theme switch, a single-format-* template the previous theme supplied can be listed, because the new theme doesn't supply it.)
 
 = Migrating from Classic Theme Post Formats =
 

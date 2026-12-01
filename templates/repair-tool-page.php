@@ -229,7 +229,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<?php if ( $template_results['templates_enabled'] ?? true ) : ?>
 						<?php esc_html_e( 'The following posts have incorrect template assignments. This can happen after plugin updates or changes to the template system.', 'post-formats-for-block-themes' ); ?>
 					<?php else : ?>
-						<?php esc_html_e( 'The following posts still point at a format template from an earlier version. Format templates are off, so WordPress already shows these posts with your theme\'s template. Fixing clears the old assignment.', 'post-formats-for-block-themes' ); ?>
+						<?php esc_html_e( 'The following posts still point at a format template from an earlier version of this plugin. Format templates are off, so that template doesn\'t render and WordPress already shows these posts with your theme\'s template. Nothing changes until you click Fix: it clears only that old assignment. It never touches a template from your theme, the Site Editor or another plugin, or one an author chose for a post.', 'post-formats-for-block-themes' ); ?>
+						<?php esc_html_e( 'After switching themes, a template the previous theme supplied under a single-format name can appear here, because the new theme doesn\'t supply it. Check the post before you fix it.', 'post-formats-for-block-themes' ); ?>
 					<?php endif; ?>
 				</p>
 

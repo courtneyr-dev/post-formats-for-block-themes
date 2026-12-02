@@ -81,36 +81,18 @@ class PFBT_Repair_Tool {
 	 * @param string $hook_suffix The current admin page hook suffix.
 	 */
 	public static function enqueue_styles( $hook_suffix ) {
-		// Only enqueue on our repair tool page.
-		if ( 'tools_page_pfbt-repair-tool' !== $hook_suffix ) {
+		// The repair tool and the settings screen share one stylesheet.
+		if ( ! in_array( $hook_suffix, array( 'tools_page_pfbt-repair-tool', 'settings_page_pfbt-settings' ), true ) ) {
 			return;
 		}
 
-		$custom_css = '
-			.pfbt-repair-summary.card {
-				padding: 20px;
-				background: #fff;
-				border: 1px solid #ccd0d4;
-				box-shadow: 0 1px 1px rgba(0,0,0,.04);
-				margin-top: 20px;
-			}
-			.pfbt-repair-summary table {
-				margin-top: 15px;
-			}
-			.pfbt-repair-summary th {
-				width: 200px;
-				font-weight: 600;
-			}
-			.pfbt-mismatches table {
-				margin-top: 15px;
-			}
-			.pfbt-mismatches code {
-				background: #f0f0f1;
-				padding: 2px 6px;
-				border-radius: 3px;
-			}
-		';
-		wp_add_inline_style( 'wp-admin', $custom_css );
+		$file = PFBT_PLUGIN_DIR . 'styles/admin.css';
+		wp_enqueue_style(
+			'pfbt-admin',
+			PFBT_PLUGIN_URL . 'styles/admin.css',
+			array(),
+			PFBT_VERSION . '-' . substr( (string) md5_file( $file ), 0, 8 )
+		);
 	}
 
 	/**

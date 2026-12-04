@@ -215,7 +215,7 @@ These are wrapping `<div>` or `<article>` classes inside the rendered post conte
 
 | Class | Effect |
 |---|---|
-| `is-style-show-format-title` | Added to `<!-- wp:post-title -->` to opt back into a visible title on aside, status, or quote |
+| `is-style-show-format-title` | Added to `<!-- wp:post-title -->` to opt into a visible title on Status or Quote |
 
 ---
 

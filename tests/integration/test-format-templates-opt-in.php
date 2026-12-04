@@ -219,17 +219,22 @@ class Test_Format_Templates_Opt_In extends WP_UnitTestCase {
 		global $_wp_current_template_id, $_wp_current_template_content;
 
 		update_option( PFBT_Block_Templates::OPTION_KEY, true );
-		$registry = WP_Block_Templates_Registry::get_instance();
-		$before   = array_keys( $registry->get_all_registered() );
-		$old_id   = $_wp_current_template_id;
-		$old_html = $_wp_current_template_content;
+		$registry     = WP_Block_Templates_Registry::get_instance();
+		$before       = array_keys( $registry->get_all_registered() );
+		$old_id       = $_wp_current_template_id;
+		$old_html     = $_wp_current_template_content;
+		$old_features = $GLOBALS['_wp_theme_features'] ?? array();
 
 		try {
+			$this->assertTrue( wp_is_block_theme() );
+			// Switching themes in a test does not rerun Core's after_setup_theme hook.
+			add_theme_support( 'block-templates' );
 			PFBT_Block_Templates::instance()->register_templates();
 			$post_id = self::factory()->post->create();
 			set_post_format( $post_id, 'aside' );
 
 			$this->go_to( get_permalink( $post_id ) );
+			$this->assertTrue( is_singular( 'post' ) );
 			$_wp_current_template_id = null;
 			$this->assertSame( ABSPATH . WPINC . '/template-canvas.php', get_single_template() );
 			$this->assertSame( 'twentytwentyfive//single-post-aside', $_wp_current_template_id );
@@ -237,6 +242,7 @@ class Test_Format_Templates_Opt_In extends WP_UnitTestCase {
 			$url = get_term_link( 'post-format-aside', 'post_format' );
 			$this->assertIsString( $url );
 			$this->go_to( $url );
+			$this->assertTrue( is_tax( 'post_format' ) );
 			$_wp_current_template_id = null;
 			$this->assertSame( ABSPATH . WPINC . '/template-canvas.php', get_taxonomy_template() );
 			$this->assertSame( 'twentytwentyfive//archive-post-format-aside', $_wp_current_template_id );
@@ -244,8 +250,9 @@ class Test_Format_Templates_Opt_In extends WP_UnitTestCase {
 			foreach ( array_diff( array_keys( $registry->get_all_registered() ), $before ) as $id ) {
 				unregister_block_template( $id );
 			}
-			$_wp_current_template_id      = $old_id;
-			$_wp_current_template_content = $old_html;
+			$GLOBALS['_wp_theme_features'] = $old_features;
+			$_wp_current_template_id       = $old_id;
+			$_wp_current_template_content  = $old_html;
 		}
 	}
 }

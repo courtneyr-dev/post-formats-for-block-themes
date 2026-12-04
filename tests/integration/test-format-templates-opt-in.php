@@ -274,4 +274,33 @@ class Test_Format_Templates_Opt_In extends WP_UnitTestCase {
 			$_wp_current_template_content  = $old_html;
 		}
 	}
+	/**
+	 * A stale extensionless assignment cannot promote a generic PHP template.
+	 */
+	public function test_v2_routing_preserves_hybrid_php_precedence() {
+		$roots    = $GLOBALS['wp_theme_directories'];
+		$features = $GLOBALS['_wp_theme_features'] ?? array();
+		update_option( PFBT_Block_Templates::OPTION_KEY, true );
+
+		try {
+			register_theme_directory( PFBT_PLUGIN_DIR . 'tests/fixtures/themes' );
+			wp_clean_themes_cache();
+			switch_theme( 'pfbt-hybrid-routing' );
+			add_theme_support( 'block-templates' );
+			$post_id = self::factory()->post->create( array( 'post_name' => 'hybrid-example' ) );
+			set_post_format( $post_id, 'aside' );
+			update_post_meta( $post_id, '_wp_page_template', 'single-post' );
+			$this->go_to( get_permalink( $post_id ) );
+
+			$this->assertSame( 'pfbt-hybrid-routing', get_stylesheet() );
+			$this->assertTrue( is_singular( 'post' ) );
+			$this->assertSame( get_stylesheet_directory() . '/single-post-hybrid-example.php', get_single_template() );
+		} finally {
+			switch_theme( 'twentytwentyfive' );
+			$GLOBALS['wp_theme_directories'] = $roots;
+			$GLOBALS['_wp_theme_features']   = $features;
+			wp_clean_themes_cache();
+		}
+	}
+
 }

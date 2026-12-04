@@ -41,7 +41,7 @@ On singular post views (`is_singular('post')`):
 | --- | --- |
 | `format-{slug}` | WP core (always present for any post format) |
 | `pfbt-format-{slug}` | Plugin namespace; same conditions as above |
-| `pfbt-format-titleless` | Aside, status, and quote (formats with hidden titles) |
+| `pfbt-format-titleless` | Aside, Status, and Quote format marker. Bundled Aside templates use the separate `pfbt-format-title-sr` class to hide their headings visually. |
 | `has-post-format` | Any non-standard format |
 
 ### Post classes
@@ -183,7 +183,7 @@ Reference any `pfbt-format-*` class in the variation's CSS. The variation appear
 
 ## Title visibility — opt-back-in
 
-The plugin hides post titles on aside, status, and quote by default (Twenty Thirteen convention). Themes that disagree can opt back in by adding the style class to the Post Title block in their template:
+The bundled Aside templates visually hide their Post Title blocks with `pfbt-format-title-sr`. A theme can show its own Aside Post Title without a style class. For Status and Quote, add this class to opt into a visible title:
 
 ```html
 <!-- wp:post-title {"className":"is-style-show-format-title"} /-->

@@ -133,15 +133,13 @@
 	/* =====================================================================
 	 * 3. Structural CSS — title-less formats
 	 *
-	 * Aside, Status, and Quote hide the post title visually but keep it in
-	 * the DOM and accessibility tree (visually-hidden pattern). Themes that
-	 * disagree opt the title back in by adding `is-style-show-format-title`
-	 * to the Post Title block in their template:
+	 * Bundled Aside templates mark their headings with pfbt-format-title-sr.
+	 * Status and Quote hide unmarked titles visually, with
+	 * is-style-show-format-title as a template override:
 	 *
 	 *   <!-- wp:post-title {"className":"is-style-show-format-title"} /-->
 	 * ================================================================== */
 
-	.format-aside .wp-block-post-title:not(.is-style-show-format-title),
 	.format-status .wp-block-post-title:not(.is-style-show-format-title),
 	.format-quote .wp-block-post-title:not(.is-style-show-format-title),
 	.pfbt-format-title-sr {

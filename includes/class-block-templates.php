@@ -339,9 +339,21 @@ class PFBT_Block_Templates {
 		}
 
 		if ( is_singular( 'post' ) ) {
-			$format = get_post_format( get_queried_object_id() );
+			$post_id = get_queried_object_id();
+			$format  = get_post_format( $post_id );
 			if ( in_array( $format, self::FORMATS, true ) ) {
-				return $this->insert_format_template( $templates, "single-post-{$format}.php", array( 'single-post.php', 'single.php' ) );
+				$generic  = array( 'single-post.php', 'single.php' );
+				$assigned = get_page_template_slug( $post_id );
+				foreach ( $generic as $fallback ) {
+					if ( reset( $templates ) === $assigned && ( $fallback === $assigned || $fallback === $assigned . '.php' ) ) {
+						// Core ranks duplicate block slugs by their last position.
+						$templates = array_merge( array( $fallback ), array_diff( array_slice( $templates, 1 ), array( $assigned, $fallback ) ) );
+						$generic   = array_diff( $generic, array( $fallback ) );
+						break;
+					}
+				}
+
+				return $this->insert_format_template( $templates, "single-post-{$format}.php", $generic );
 			}
 		}
 

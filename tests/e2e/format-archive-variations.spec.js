@@ -2,6 +2,7 @@
  * E2E tests for post format archive Query Loop variations.
  */
 
+const path = require( 'node:path' );
 const { test, expect } = require( '@playwright/test' );
 const { loginToWordPress } = require( '../accessibility/utils' );
 
@@ -106,4 +107,27 @@ test.describe( 'Format archive Query Loop variations', () => {
 			] )
 		);
 	} );
+} );
+
+test( 'leaves theme-supplied Aside titles visible', async ( { page } ) => {
+	await page.setContent( `
+		<article class="format-aside">
+			<h2 class="wp-block-post-title" id="theme-title">Theme title</h2>
+			<h2 class="wp-block-post-title pfbt-format-title-sr" id="plugin-title">Plugin title</h2>
+		</article>
+		<article class="format-status">
+			<h2 class="wp-block-post-title" id="status-title">Status title</h2>
+		</article>
+		<article class="format-quote">
+			<h2 class="wp-block-post-title is-style-show-format-title" id="quote-title">Quote title</h2>
+		</article>
+	` );
+	await page.addStyleTag( {
+		path: path.join( __dirname, '../../styles/format-tokens.css' ),
+	} );
+
+	await expect( page.locator( '#theme-title' ) ).toHaveCSS( 'clip-path', 'none' );
+	await expect( page.locator( '#plugin-title' ) ).toHaveCSS( 'clip-path', 'inset(50%)' );
+	await expect( page.locator( '#status-title' ) ).toHaveCSS( 'clip-path', 'inset(50%)' );
+	await expect( page.locator( '#quote-title' ) ).toHaveCSS( 'clip-path', 'none' );
 } );

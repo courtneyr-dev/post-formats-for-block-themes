@@ -2,7 +2,7 @@ name: CI/CD Pipeline
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, test/v2-assigned-template-precedence-red]
   pull_request:
     branches: [main]
 

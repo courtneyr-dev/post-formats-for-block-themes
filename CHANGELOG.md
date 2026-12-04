@@ -19,6 +19,10 @@ Next release: 1.2.0. The new template default changes what format posts render, 
 - The repair tool's Template Assignments section follows the opt-in: with templates off it flags stale `single-format-*` assignments and clears them; it never flags or changes a theme template, and with templates on it writes the bare slug.
 - Abilities report an empty `template_slug` (and `template` in `list-formats`) while format templates are off.
 
+### Fixed
+
+- Theme-supplied Aside Post Title blocks stay visible when the format stylesheet loads. Bundled Aside headings still use the `pfbt-format-title-sr` class to hide them visually.
+
 ### Added
 
 - A "Side rule (plugin)" block style for `core/quote` (`is-style-pfbt-quote`): `border-inline-start: 4px solid currentcolor` and `padding-inline-start: var(--wp--preset--spacing--medium, 1.25rem)`, so the rule follows the quote's text color and sits on the right in RTL; `border-width: 0` first drops the theme's own quote border, so RTL shows one rule. The selector's specificity is (0,2,0), above theme.json styles, so a theme overrides it with a more specific selector; core prints it with the block library styles on every page that loads them. It replaces the global `core/quote` rule removed in #99 for themes that want it; a plain quote keeps the theme's styling.

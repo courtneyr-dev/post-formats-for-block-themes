@@ -12,7 +12,7 @@ description: "Reference for the --pfbt-format-* design tokens: what each token p
 
 ## The hard contract
 
-The plugin's responsibility is **structure** — which blocks render, in what order, with what classes, and how the page is laid out (titles hidden on aside / status / quote, alternating chat rows, format-icon positioned in a known slot, video at 16:9, gallery as a grid).
+The plugin's responsibility is **structure** — which blocks render, in what order, with what classes, and how the page is laid out (bundled Aside titles visually hidden by class, Status and Quote titles visually hidden by default, alternating chat rows, format-icon positioned in a known slot, video at 16:9, gallery as a grid).
 
 The theme's responsibility is **paint** — every color, font, spacing scale, border radius, and shadow value.
 

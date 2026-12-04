@@ -41,7 +41,7 @@ On singular post views (`is_singular('post')`):
 | --- | --- |
 | `format-{slug}` | WP core (always present for any post format) |
 | `pfbt-format-{slug}` | Plugin namespace; same conditions as above |
-| `pfbt-format-titleless` | Aside, status, and quote (formats with hidden titles) |
+| `pfbt-format-titleless` | Aside, Status, and Quote format marker. Bundled Aside templates use the separate `pfbt-format-title-sr` class to hide their headings visually. |
 | `has-post-format` | Any non-standard format |
 
 ### Post classes

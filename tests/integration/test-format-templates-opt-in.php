@@ -165,4 +165,50 @@ class Test_Format_Templates_Opt_In extends WP_UnitTestCase {
 
 		$this->assertSame( 'single-format-aside', get_post_meta( $post_id, '_wp_page_template', true ) );
 	}
+
+	/**
+	 * The v2 single fallback follows assigned and post-specific templates.
+	 */
+	public function test_v2_single_template_follows_specific_candidates() {
+		update_option( PFBT_Block_Templates::OPTION_KEY, true );
+		$post_id = self::factory()->post->create();
+		set_post_format( $post_id, 'aside' );
+		$this->go_to( get_permalink( $post_id ) );
+
+		$templates = array( 'assigned.php', 'single-post-example.php', 'single-post.php', 'single.php' );
+		$this->assertSame(
+			array( 'assigned.php', 'single-post-example.php', 'single-post-aside.php', 'single-post.php', 'single.php' ),
+			apply_filters( 'single_template_hierarchy', $templates )
+		);
+	}
+
+	/**
+	 * The v2 archive fallback follows the theme's matching format-term template.
+	 */
+	public function test_v2_archive_template_follows_format_term_candidate() {
+		update_option( PFBT_Block_Templates::OPTION_KEY, true );
+		$post_id = self::factory()->post->create();
+		set_post_format( $post_id, 'aside' );
+		$url = get_term_link( 'post-format-aside', 'post_format' );
+		$this->assertIsString( $url );
+		$this->go_to( $url );
+
+		$templates = array( 'taxonomy-post_format-post-format-aside.php', 'taxonomy-post_format.php', 'taxonomy.php' );
+		$this->assertSame(
+			array( 'taxonomy-post_format-post-format-aside.php', 'archive-post-format-aside.php', 'taxonomy-post_format.php', 'taxonomy.php' ),
+			apply_filters( 'taxonomy_template_hierarchy', $templates )
+		);
+	}
+
+	/**
+	 * The default single hierarchy stays intact for a post with a format.
+	 */
+	public function test_v2_single_hierarchy_is_unchanged_without_opt_in() {
+		$post_id = self::factory()->post->create();
+		set_post_format( $post_id, 'aside' );
+		$this->go_to( get_permalink( $post_id ) );
+
+		$templates = array( 'single-post-example.php', 'single-post.php', 'single.php' );
+		$this->assertSame( $templates, apply_filters( 'single_template_hierarchy', $templates ) );
+	}
 }

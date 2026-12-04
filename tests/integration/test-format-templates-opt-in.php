@@ -211,4 +211,41 @@ class Test_Format_Templates_Opt_In extends WP_UnitTestCase {
 		$templates = array( 'single-post-example.php', 'single-post.php', 'single.php' );
 		$this->assertSame( $templates, apply_filters( 'single_template_hierarchy', $templates ) );
 	}
+
+	/**
+	 * Core resolves the registered v2 templates for the two opted-in routes.
+	 */
+	public function test_v2_templates_resolve_for_single_and_format_archive() {
+		global $_wp_current_template_id, $_wp_current_template_content;
+
+		update_option( PFBT_Block_Templates::OPTION_KEY, true );
+		$registry = WP_Block_Templates_Registry::get_instance();
+		$before   = array_keys( $registry->get_all_registered() );
+		$old_id   = $_wp_current_template_id;
+		$old_html = $_wp_current_template_content;
+
+		try {
+			PFBT_Block_Templates::instance()->register_templates();
+			$post_id = self::factory()->post->create();
+			set_post_format( $post_id, 'aside' );
+
+			$this->go_to( get_permalink( $post_id ) );
+			$_wp_current_template_id = null;
+			$this->assertSame( ABSPATH . WPINC . '/template-canvas.php', get_single_template() );
+			$this->assertSame( 'twentytwentyfive//single-post-aside', $_wp_current_template_id );
+
+			$url = get_term_link( 'post-format-aside', 'post_format' );
+			$this->assertIsString( $url );
+			$this->go_to( $url );
+			$_wp_current_template_id = null;
+			$this->assertSame( ABSPATH . WPINC . '/template-canvas.php', get_taxonomy_template() );
+			$this->assertSame( 'twentytwentyfive//archive-post-format-aside', $_wp_current_template_id );
+		} finally {
+			foreach ( array_diff( array_keys( $registry->get_all_registered() ), $before ) as $id ) {
+				unregister_block_template( $id );
+			}
+			$_wp_current_template_id      = $old_id;
+			$_wp_current_template_content = $old_html;
+		}
+	}
 }

@@ -33,6 +33,48 @@ class Test_Chatlog_Asset_Version extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Two rendered Chat Logs enqueue only one handle for the shared stylesheet.
+	 */
+	public function test_rendered_chat_logs_enqueue_one_frontend_style() {
+		$styles = wp_styles();
+		$queue  = $styles->queue;
+
+		try {
+			wp_dequeue_style( 'chatlog-block-style' );
+			wp_dequeue_style( 'chatlog-conversation-style' );
+			$attrs = array( 'rawTranscript' => "Alice  10:00 AM\nHello there" );
+			foreach ( array( 'bubbles', 'irc' ) as $display ) {
+				$attrs['displayStyle'] = $display;
+				$html                  = do_blocks( sprintf( '<!-- wp:chatlog/conversation %s /-->', wp_json_encode( $attrs ) ) );
+				$this->assertStringContainsString( 'Hello there', $html );
+			}
+
+			$chatlog = array_values(
+				array_filter(
+					$styles->queue,
+					static function ( $handle ) use ( $styles ) {
+						$src = $styles->registered[ $handle ]->src ?? '';
+						return is_string( $src ) && str_ends_with( $src, '/chatlog/build/style-index.css' );
+					}
+				)
+			);
+			$this->assertSame( array( 'chatlog-block-style' ), $chatlog );
+			$block = WP_Block_Type_Registry::get_instance()->get_registered( 'chatlog/conversation' );
+			$this->assertSame( $chatlog, $block->style_handles );
+		} finally {
+			$styles->queue = $queue;
+		}
+	}
+
+	/**
+	 * The common handle replaces its LTR file for RTL visitors.
+	 */
+	public function test_frontend_style_keeps_the_built_rtl_variant() {
+		$this->assertSame( 'replace', wp_styles()->get_data( 'chatlog-block-style', 'rtl' ) );
+		$this->assertFileExists( PFBT_PLUGIN_DIR . 'blocks/chatlog/build/style-index-rtl.css' );
+	}
+
+	/**
 	 * The registered build/block.json carries the same version as the source block.json.
 	 */
 	public function test_built_block_json_matches_source_version() {

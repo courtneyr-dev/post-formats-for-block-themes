@@ -239,6 +239,25 @@ class Test_Format_Templates_Opt_In extends WP_UnitTestCase {
 			$this->assertSame( ABSPATH . WPINC . '/template-canvas.php', get_single_template() );
 			$this->assertSame( 'twentytwentyfive//single-post-aside', $_wp_current_template_id );
 
+			$specific_template = self::factory()->post->create(
+				array(
+					'post_type'    => 'wp_template',
+					'post_status'  => 'publish',
+					'post_name'    => 'single-post',
+					'post_content' => '<!-- wp:paragraph --><p>Assigned post template</p><!-- /wp:paragraph -->',
+				)
+			);
+			$this->assertIsArray( wp_set_object_terms( $specific_template, 'twentytwentyfive', 'wp_theme' ) );
+
+			foreach ( array( 'single-post', 'single' ) as $assigned ) {
+				update_post_meta( $post_id, '_wp_page_template', $assigned );
+				$this->go_to( get_permalink( $post_id ) );
+				$this->assertSame( $assigned, get_page_template_slug( $post_id ) );
+				$_wp_current_template_id = null;
+				$this->assertSame( ABSPATH . WPINC . '/template-canvas.php', get_single_template() );
+				$this->assertSame( 'twentytwentyfive//' . $assigned, $_wp_current_template_id );
+			}
+
 			$url = get_term_link( 'post-format-aside', 'post_format' );
 			$this->assertIsString( $url );
 			$this->go_to( $url );

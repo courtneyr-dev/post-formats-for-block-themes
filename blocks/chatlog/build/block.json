@@ -108,6 +108,6 @@
   },
   "editorScript": "file:./index.js",
   "editorStyle": "file:./index.css",
-  "style": "file:./style-index.css",
+  "style": "chatlog-block-style",
   "viewScriptModule": "file:./view-interactivity.js"
 }

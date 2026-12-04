@@ -118,13 +118,19 @@ if ( ! function_exists( 'chatlog_register_block' ) ) {
 			pfbt_chatlog_asset_version( 'build/index.css' )
 		);
 
-		// Register frontend styles.
+		// Block metadata and the render callback share the content-versioned handle.
+		$style_file = 'build/style-index.css';
+		$rtl_file   = 'build/style-index-rtl.css';
+		$has_rtl    = is_readable( PFBT_CHATLOG_PLUGIN_DIR . $rtl_file );
 		wp_register_style(
 			'chatlog-block-style',
-			PFBT_CHATLOG_PLUGIN_URL . 'build/style-index.css',
+			PFBT_CHATLOG_PLUGIN_URL . $style_file,
 			array(),
-			pfbt_chatlog_asset_version( 'build/style-index.css' )
+			pfbt_chatlog_asset_version( $has_rtl && is_rtl() ? $rtl_file : $style_file )
 		);
+		if ( $has_rtl ) {
+			wp_style_add_data( 'chatlog-block-style', 'rtl', 'replace' );
+		}
 
 		// Register the block.
 		register_block_type(

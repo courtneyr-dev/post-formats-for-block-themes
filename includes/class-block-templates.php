@@ -346,8 +346,13 @@ class PFBT_Block_Templates {
 				$assigned = get_page_template_slug( $post_id );
 				foreach ( $generic as $fallback ) {
 					if ( reset( $templates ) === $assigned && ( $fallback === $assigned || $fallback === $assigned . '.php' ) ) {
+						// Preserve Core's PHP cutoff and the original ordering in hybrid themes.
+						if ( locate_template( $templates ) ) {
+							return $templates;
+						}
+
 						// Core ranks duplicate block slugs by their last position.
-						$templates = array_merge( array( $fallback ), array_diff( array_slice( $templates, 1 ), array( $assigned, $fallback ) ) );
+						$templates = array_merge( array( $assigned ), array_diff( array_slice( $templates, 1 ), array( $assigned, $fallback ) ) );
 						$generic   = array_diff( $generic, array( $fallback ) );
 						break;
 					}

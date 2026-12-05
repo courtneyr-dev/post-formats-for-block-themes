@@ -441,6 +441,26 @@ class Test_Format_Policy extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A REST save that sends the post's current format isn't a format
+	 * choice, so a later kind still suggests the format, as before the
+	 * policy existed.
+	 */
+	public function test_rest_unchanged_format_keeps_propagation() {
+		$post_id = self::factory()->post->create( array( 'post_content' => '' ) );
+		$this->assertFalse( get_post_format( $post_id ) );
+
+		$request = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $post_id );
+		$request->set_param( 'title', 'Saved with its current format' );
+		$request->set_param( 'format', 'standard' );
+
+		$this->assertSame( 200, rest_do_request( $request )->get_status() );
+
+		wp_set_post_terms( $post_id, array( 'photo' ), 'kind' );
+		$this->assertSame( 'image', get_post_format( $post_id ), 'later kind' );
+		$this->assertFalse( PFBT_Format_Detector::is_manual( $post_id ), 'unchanged format' );
+	}
+
+	/**
 	 * The format microformats flag and the policy do not read each other.
 	 */
 	public function test_microformats_flag_is_independent_of_policy() {

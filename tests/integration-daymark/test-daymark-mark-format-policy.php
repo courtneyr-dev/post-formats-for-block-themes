@@ -61,12 +61,13 @@ trait PFBT_Daymark_Mark_Fixture {
 	 *
 	 * @param string $path    Route.
 	 * @param array  $payload Body.
+	 * @param string $method  HTTP method.
 	 * @return array Response data.
 	 */
-	private function request( $path, array $payload ) {
+	private function request( $path, array $payload, $method = 'POST' ) {
 		( new Daymark_Rate_Limiter() )->reset( Daymark_Rate_Limiter::ACTION_PUBLISH );
 
-		$request = new WP_REST_Request( 'POST', $path );
+		$request = new WP_REST_Request( $method, $path );
 		$request->set_header( 'Content-Type', 'application/json' );
 		// Daymark's own permission callback checks the REST nonce.
 		$request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
@@ -334,6 +335,87 @@ class Test_Daymark_Mark_Format_Policy extends WP_UnitTestCase {
 			)
 		);
 
+		$this->assertSame( 'video', get_post_format( $post_id ) );
+	}
+
+	/**
+	 * Deleting a Mark through Daymark trashes it with wp_trash_post(), which
+	 * saves through wp_update_post(). That save isn't a Daymark edit, so a
+	 * format picked in wp-admin survives the trash and a restore.
+	 */
+	public function test_daymark_delete_keeps_picked_format() {
+		$post_id = $this->create_mark();
+		edit_post(
+			array(
+				'post_ID'     => $post_id,
+				'post_format' => 'video',
+			)
+		);
+		$this->assertSame( 'video', get_post_format( $post_id ), 'after edit_post()' );
+
+		$this->request( '/daymark/v1/marks/' . $post_id, array(), 'DELETE' );
+		$this->assertSame( 'trash', get_post_status( $post_id ) );
+		$this->assertSame( 'video', get_post_format( $post_id ), 'after a Daymark delete' );
+
+		wp_untrash_post( $post_id );
+		$this->assertNotSame( 'trash', get_post_status( $post_id ) );
+		$this->assertSame( 'video', get_post_format( $post_id ), 'after restore' );
+	}
+
+	/**
+	 * A REST request nested inside a Daymark edit (here from a
+	 * pre_post_update listener) doesn't end the edit early: the Mark still
+	 * reclassifies when Daymark saves it. The reverse bridge is off so only
+	 * the detector can set Image.
+	 */
+	public function test_nested_rest_request_keeps_daymark_edit() {
+		update_option( self::OPTION, 'post-formats' );
+		add_filter( 'pfbt_auto_suggest_format', '__return_false' );
+		$post_id = $this->create_mark();
+		$this->assert_mark( $post_id, 'image', 'create' );
+
+		$nested = static function () {
+			rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/types/post' ) );
+		};
+		add_action( 'pre_post_update', $nested );
+		$this->update_mark( $post_id, 'publish', 'Edited with a nested request' );
+		remove_action( 'pre_post_update', $nested );
+
+		$this->assert_mark( $post_id, 'image', 'Daymark edit with a nested request' );
+	}
+
+	/**
+	 * A Daymark edit that throws leaves no Daymark write behind: a later
+	 * wp-admin format pick on that Mark survives a core save.
+	 */
+	public function test_failed_daymark_edit_ends_the_edit() {
+		$post_id = $this->create_mark();
+
+		$throw = static function () {
+			throw new RuntimeException( 'Simulated failure inside a Daymark edit' );
+		};
+		add_action( 'pre_post_update', $throw );
+		try {
+			$this->update_mark( $post_id, 'publish', 'Edit that fails' );
+			$this->fail( 'The Daymark edit should have thrown.' );
+		} catch ( RuntimeException $e ) {
+			$this->assertSame( 'Simulated failure inside a Daymark edit', $e->getMessage() );
+		} finally {
+			remove_action( 'pre_post_update', $throw );
+		}
+
+		edit_post(
+			array(
+				'post_ID'     => $post_id,
+				'post_format' => 'video',
+			)
+		);
+		wp_update_post(
+			array(
+				'ID'         => $post_id,
+				'post_title' => 'Retitled after a failed edit',
+			)
+		);
 		$this->assertSame( 'video', get_post_format( $post_id ) );
 	}
 }

@@ -21,6 +21,7 @@
 phpunit.xml
 phpunit.xml.dist
 phpunit-pkiw.xml.dist
+phpunit-daymark.xml.dist
 playwright.config.js
 .travis.yml
 .eslintrc

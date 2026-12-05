@@ -129,6 +129,58 @@ jobs:
       - name: Run PHPUnit with Post Kinds
         run: PKIW_PLUGIN_DIR=$GITHUB_WORKSPACE/post-kinds-for-indieweb composer phpunit:pkiw
 
+  phpunit-daymark:
+    name: PHPUnit with Daymark 0.23.0 and Post Kinds (PHP 8.3 / WP latest)
+    runs-on: ubuntu-latest
+    needs: lint
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Checkout Post Kinds
+        uses: actions/checkout@v7
+        with:
+          repository: courtneyr-dev/post-kinds-for-indieweb
+          ref: v1.9.1
+          path: post-kinds-for-indieweb
+
+      - name: Checkout Daymark 0.23.0
+        uses: actions/checkout@v7
+        with:
+          repository: jeffpaul/daymark
+          ref: 2391a7629bee47dba82aab73b530e0ec03e444a0
+          path: daymark
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mysqli, zip
+          coverage: none
+          tools: composer
+
+      - name: Install Composer dependencies
+        run: composer install --prefer-dist --no-progress
+
+      - name: Install Subversion
+        run: sudo apt-get update && sudo apt-get install -y subversion
+
+      - name: Install WordPress test suite
+        run: bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1:3306 latest
+
+      - name: Run PHPUnit with Daymark and Post Kinds
+        run: DAYMARK_PLUGIN_DIR=$GITHUB_WORKSPACE/daymark PKIW_PLUGIN_DIR=$GITHUB_WORKSPACE/post-kinds-for-indieweb composer phpunit:daymark
+
   e2e:
     name: E2E Tests
     runs-on: ubuntu-latest

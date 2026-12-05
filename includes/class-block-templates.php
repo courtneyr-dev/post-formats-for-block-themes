@@ -92,7 +92,8 @@ class PFBT_Block_Templates {
 	 */
 	private function __construct() {
 		add_action( 'init', array( $this, 'register_templates' ) );
-		add_filter( 'template_hierarchy', array( $this, 'filter_template_hierarchy' ) );
+		add_filter( 'single_template_hierarchy', array( $this, 'filter_template_hierarchy' ) );
+		add_filter( 'taxonomy_template_hierarchy', array( $this, 'filter_template_hierarchy' ) );
 		add_action( 'admin_init', array( $this, 'register_setting' ) );
 		add_action( 'admin_menu', array( $this, 'register_admin_page' ), 11 );
 	}
@@ -322,53 +323,103 @@ class PFBT_Block_Templates {
 	}
 
 	/**
-	 * Inject format-specific slugs into the template hierarchy.
+	 * Add an opted-in format template before Core's generic fallback.
 	 *
-	 * WP's default hierarchy doesn't include `single-post-{format}` or
-	 * `archive-post-format-{format}`. This filter prepends those slugs
-	 * before the generic ones so when the plugin's templates are
-	 * registered, the renderer picks them up automatically for posts
-	 * that have a non-standard format.
-	 *
-	 * Returns the original templates array unchanged when the option is
-	 * off — no hierarchy disruption when the feature is disabled.
+	 * Keep any assigned, post-specific, or term-specific templates ahead of
+	 * the plugin's format candidate. The candidate has no extension, so
+	 * locate_template() never matches a PHP file and only Core's block
+	 * template lookup can resolve it. Themes without block template support
+	 * keep Core's hierarchy.
 	 *
 	 * @since 2.0.0
-	 *
-	 * @param string[] $templates Default WP template hierarchy slugs.
+	 * @param string[] $templates Default WP template hierarchy filenames.
 	 * @return string[] Filtered hierarchy.
 	 */
 	public function filter_template_hierarchy( $templates ) {
-		if ( ! $this->is_enabled() ) {
+		if ( ! $this->is_enabled() || ! current_theme_supports( 'block-templates' ) ) {
 			return $templates;
 		}
 
-		// Single posts: inject single-post-{format} before single-post.
 		if ( is_singular( 'post' ) ) {
-			$format = get_post_format( get_queried_object_id() );
-			if ( $format && in_array( $format, self::FORMATS, true ) ) {
-				$injected = "single-post-{$format}";
-				if ( ! in_array( $injected, $templates, true ) ) {
-					array_unshift( $templates, $injected );
+			$post_id = get_queried_object_id();
+			$format  = get_post_format( $post_id );
+			if ( in_array( $format, self::FORMATS, true ) ) {
+				$generic  = array( 'single-post.php', 'single.php' );
+				$assigned = self::template_slug( (string) get_page_template_slug( $post_id ) );
+				$first    = (string) reset( $templates );
+				foreach ( $generic as $fallback ) {
+					if ( self::template_slug( $first ) === $assigned && self::template_slug( $fallback ) === $assigned ) {
+						// Preserve Core's PHP cutoff and the original ordering in hybrid themes.
+						if ( locate_template( $templates ) ) {
+							return $templates;
+						}
+
+						// Core ranks duplicate block slugs by their last position.
+						$rest = array();
+						foreach ( array_slice( $templates, 1 ) as $template ) {
+							if ( self::template_slug( $template ) !== $assigned ) {
+								$rest[] = $template;
+							}
+						}
+						$templates = array_merge( array( $first ), $rest );
+						$generic   = array_diff( $generic, array( $fallback ) );
+						break;
+					}
 				}
+
+				return $this->insert_format_template( $templates, "single-post-{$format}", $generic );
 			}
 		}
 
-		// Post-format taxonomy archives: inject archive-post-format-{format}
-		// before taxonomy-post_format.
 		if ( is_tax( 'post_format' ) ) {
 			$term = get_queried_object();
 			if ( $term && isset( $term->slug ) && 0 === strpos( $term->slug, 'post-format-' ) ) {
 				$format = substr( $term->slug, strlen( 'post-format-' ) );
 				if ( in_array( $format, self::FORMATS, true ) ) {
-					$injected = "archive-post-format-{$format}";
-					if ( ! in_array( $injected, $templates, true ) ) {
-						array_unshift( $templates, $injected );
-					}
+					return $this->insert_format_template(
+						$templates,
+						"archive-post-format-{$format}",
+						array( 'taxonomy-post_format.php', 'taxonomy.php' )
+					);
 				}
 			}
 		}
 
 		return $templates;
+	}
+
+	/**
+	 * Insert a format slug before the first generic candidate.
+	 *
+	 * @param string[] $templates Template filenames in Core search order.
+	 * @param string   $slug      Format template slug, without an extension.
+	 * @param string[] $generic   Generic fallbacks for this query type.
+	 * @return string[] Filtered hierarchy.
+	 */
+	private function insert_format_template( $templates, $slug, $generic ) {
+		foreach ( $templates as $template ) {
+			if ( self::template_slug( $template ) === $slug ) {
+				return $templates;
+			}
+		}
+
+		foreach ( array_values( $templates ) as $index => $template ) {
+			if ( in_array( $template, $generic, true ) ) {
+				array_splice( $templates, $index, 0, array( $slug ) );
+				break;
+			}
+		}
+
+		return $templates;
+	}
+
+	/**
+	 * Strip a .php or .html suffix the way Core does for block template slugs.
+	 *
+	 * @param string $template Template filename or slug.
+	 * @return string Slug.
+	 */
+	private static function template_slug( $template ) {
+		return (string) preg_replace( '/\.(php|html)$/', '', $template );
 	}
 }

@@ -12,63 +12,9 @@
  */
 
 /**
- * Daymark Mark format ownership.
+ * A mixed-media Mark created through Daymark's own REST endpoint.
  */
-class Test_Daymark_Mark_Format_Policy extends WP_UnitTestCase {
-
-	/**
-	 * Site option that selects the Daymark origin's format policy.
-	 */
-	const OPTION = 'pfbt_daymark_format_policy';
-
-	/**
-	 * Formats seen at wp_after_insert_post, per post ID.
-	 *
-	 * @var array<int, string[]>
-	 */
-	private $insert_formats = array();
-
-	/**
-	 * Fixture author, set up with Daymark's publishing permissions.
-	 */
-	public function set_up() {
-		parent::set_up();
-
-		$GLOBALS['wp_rest_server'] = null;
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		add_action( 'wp_after_insert_post', array( $this, 'record_insert_format' ), 8 );
-	}
-
-	/**
-	 * Remove the spy and the stored policy.
-	 */
-	public function tear_down() {
-		remove_action( 'wp_after_insert_post', array( $this, 'record_insert_format' ), 8 );
-		delete_option( self::OPTION );
-		$GLOBALS['wp_rest_server'] = null;
-
-		parent::tear_down();
-	}
-
-	/**
-	 * Record the format visible to wp_after_insert_post listeners.
-	 *
-	 * @param int $post_id Post ID.
-	 */
-	public function record_insert_format( $post_id ) {
-		$this->insert_formats[ $post_id ][] = get_post_format( $post_id ) ?: 'standard';
-	}
-
-	/**
-	 * All three plugins loaded from their checkouts.
-	 */
-	public function test_plugins_loaded() {
-		$this->assertSame( '0.23.0', DAYMARK_VERSION );
-		$this->assertTrue( defined( 'PKIW_VERSION' ) );
-		$this->assertTrue( taxonomy_exists( 'kind' ) );
-		$this->assertNotFalse( term_exists( 'photo', 'kind' ) );
-		$this->assertArrayHasKey( '/daymark/v1/marks', rest_get_server()->get_routes() );
-	}
+trait PFBT_Daymark_Mark_Fixture {
 
 	/**
 	 * Stage the fixture PNG and MP4 the way Daymark's upload endpoint does.
@@ -149,6 +95,68 @@ class Test_Daymark_Mark_Format_Policy extends WP_UnitTestCase {
 		$this->assertSame( 'mixed', get_post_meta( $post_id, '_daymark_primary_type', true ) );
 
 		return $post_id;
+	}
+}
+
+/**
+ * Daymark Mark format ownership.
+ */
+class Test_Daymark_Mark_Format_Policy extends WP_UnitTestCase {
+
+	use PFBT_Daymark_Mark_Fixture;
+
+	/**
+	 * Site option that selects the Daymark origin's format policy.
+	 */
+	const OPTION = 'pfbt_daymark_format_policy';
+
+	/**
+	 * Formats seen at wp_after_insert_post, per post ID.
+	 *
+	 * @var array<int, string[]>
+	 */
+	private $insert_formats = array();
+
+	/**
+	 * Fixture author, set up with Daymark's publishing permissions.
+	 */
+	public function set_up() {
+		parent::set_up();
+
+		$GLOBALS['wp_rest_server'] = null;
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		add_action( 'wp_after_insert_post', array( $this, 'record_insert_format' ), 8 );
+	}
+
+	/**
+	 * Remove the spy and the stored policy.
+	 */
+	public function tear_down() {
+		remove_action( 'wp_after_insert_post', array( $this, 'record_insert_format' ), 8 );
+		delete_option( self::OPTION );
+		$GLOBALS['wp_rest_server'] = null;
+
+		parent::tear_down();
+	}
+
+	/**
+	 * Record the format visible to wp_after_insert_post listeners.
+	 *
+	 * @param int $post_id Post ID.
+	 */
+	public function record_insert_format( $post_id ) {
+		$this->insert_formats[ $post_id ][] = get_post_format( $post_id ) ?: 'standard';
+	}
+
+	/**
+	 * All three plugins loaded from their checkouts.
+	 */
+	public function test_plugins_loaded() {
+		$this->assertSame( '0.23.0', DAYMARK_VERSION );
+		$this->assertTrue( defined( 'PKIW_VERSION' ) );
+		$this->assertTrue( taxonomy_exists( 'kind' ) );
+		$this->assertNotFalse( term_exists( 'photo', 'kind' ) );
+		$this->assertArrayHasKey( '/daymark/v1/marks', rest_get_server()->get_routes() );
 	}
 
 	/**
@@ -277,5 +285,108 @@ class Test_Daymark_Mark_Format_Policy extends WP_UnitTestCase {
 
 		$this->assertSame( 'image', $this->insert_formats[ $post_id ][0] ?? null, 'first wp_after_insert_post' );
 		$this->assert_mark( $post_id, 'standard', 'final' );
+	}
+
+	/**
+	 * A format picked in the classic editor survives its own save and a
+	 * later core save under the default policy. Core edit_post() sets the
+	 * format (wp-admin/includes/post.php) before wp_update_post() fires
+	 * save_post, so a save_post reclassification would revert it.
+	 */
+	public function test_edit_post_format_survives_default_policy() {
+		require_once ABSPATH . 'wp-admin/includes/post.php';
+
+		$post_id = $this->create_mark();
+		$this->assert_mark( $post_id, 'image', 'default policy create' );
+
+		edit_post(
+			array(
+				'post_ID'     => $post_id,
+				'post_format' => 'video',
+			)
+		);
+		$this->assertSame( 'video', get_post_format( $post_id ), 'after edit_post()' );
+
+		wp_update_post(
+			array(
+				'ID'         => $post_id,
+				'post_title' => 'Retitled in wp-admin',
+			)
+		);
+		$this->assertSame( 'video', get_post_format( $post_id ), 'after a later core save' );
+	}
+
+	/**
+	 * A format set outside wp-admin (WP-CLI, another plugin, an old Mark
+	 * edited after Daymark is deactivated) survives a later core save.
+	 */
+	public function test_programmatic_format_survives_core_save() {
+		$post_id = $this->create_mark();
+
+		set_post_format( $post_id, 'video' );
+		wp_update_post(
+			array(
+				'ID'         => $post_id,
+				'post_title' => 'Retitled elsewhere',
+			)
+		);
+
+		$this->assertSame( 'video', get_post_format( $post_id ) );
+	}
+}
+
+/**
+ * Quick Edit on a Mark, through core's inline-save Ajax handler.
+ */
+class Test_Daymark_Mark_Quick_Edit extends WP_Ajax_UnitTestCase {
+
+	use PFBT_Daymark_Mark_Fixture;
+
+	/**
+	 * An administrator with Daymark's publishing permissions.
+	 */
+	public function set_up() {
+		parent::set_up();
+
+		$GLOBALS['wp_rest_server'] = null;
+		$this->_setRole( 'administrator' );
+	}
+
+	/**
+	 * Reset the REST server.
+	 */
+	public function tear_down() {
+		$GLOBALS['wp_rest_server'] = null;
+
+		parent::tear_down();
+	}
+
+	/**
+	 * A format picked in Quick Edit survives the save under the default
+	 * policy. wp_ajax_inline_save() passes the choice to edit_post().
+	 */
+	public function test_quick_edit_format_survives_inline_save() {
+		$post_id = $this->create_mark();
+		$post    = get_post( $post_id );
+		$this->assertSame( 'image', get_post_format( $post_id ), 'default policy create' );
+
+		$_POST['_inline_edit'] = wp_create_nonce( 'inlineeditnonce' );
+		$_POST['post_ID']      = $post_id;
+		$_POST['post_type']    = 'post';
+		$_POST['post_title']   = $post->post_title;
+		$_POST['post_name']    = $post->post_name;
+		$_POST['_status']      = $post->post_status;
+		$_POST['post_status']  = $post->post_status;
+		$_POST['post_format']  = 'video';
+		$_POST['screen']       = 'edit-post';
+		$_POST['post_view']    = 'list';
+
+		try {
+			$this->_handleAjax( 'inline-save' );
+		} catch ( WPAjaxDieContinueException $e ) {
+			unset( $e );
+		}
+
+		$this->assertSame( 'video', get_post_format( $post_id ), 'after Quick Edit' );
 	}
 }

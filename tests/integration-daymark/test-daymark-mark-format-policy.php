@@ -117,6 +117,8 @@ class Test_Daymark_Mark_Format_Policy extends WP_UnitTestCase {
 
 		$request = new WP_REST_Request( 'POST', $path );
 		$request->set_header( 'Content-Type', 'application/json' );
+		// Daymark's own permission callback checks the REST nonce.
+		$request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
 		$request->set_body( wp_json_encode( $payload ) );
 
 		$response = rest_do_request( $request );

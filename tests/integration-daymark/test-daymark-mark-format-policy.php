@@ -11,6 +11,11 @@
  * @package PostFormatsBlockThemes
  */
 
+// edit_post() and the inline-save Ajax handler; the WordPress test library
+// loads neither.
+require_once ABSPATH . 'wp-admin/includes/admin.php';
+require_once ABSPATH . 'wp-admin/includes/ajax-actions.php';
+
 /**
  * A mixed-media Mark created through Daymark's own REST endpoint.
  */
@@ -294,8 +299,6 @@ class Test_Daymark_Mark_Format_Policy extends WP_UnitTestCase {
 	 * save_post, so a save_post reclassification would revert it.
 	 */
 	public function test_edit_post_format_survives_default_policy() {
-		require_once ABSPATH . 'wp-admin/includes/post.php';
-
 		$post_id = $this->create_mark();
 		$this->assert_mark( $post_id, 'image', 'default policy create' );
 

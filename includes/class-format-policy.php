@@ -58,6 +58,13 @@ class PFBT_Format_Policy {
 	const DAYMARK_FLAG = '_daymark_is_mark';
 
 	/**
+	 * The Mark Daymark is writing right now, or 0.
+	 *
+	 * @var int
+	 */
+	private static $daymark_write = 0;
+
+	/**
 	 * Hook the explicit-format and Daymark publish handlers.
 	 */
 	public static function init() {
@@ -68,6 +75,12 @@ class PFBT_Format_Policy {
 		// Daymark's publish() sets the Mark's format and kind, then fires
 		// daymark_published (Daymark 0.23.0 class-publisher.php:1006–1027).
 		add_action( 'daymark_published', array( __CLASS__, 'classify_published_mark' ), 20 );
+
+		// Daymark's update() resets a Mark's format, then saves it with
+		// wp_update_post(); its only caller is this route (Daymark 0.23.0
+		// class-publisher.php:1336 then :1394, class-rest-controller.php:4466).
+		add_filter( 'rest_request_before_callbacks', array( __CLASS__, 'start_daymark_update' ), 10, 3 );
+		add_filter( 'rest_request_after_callbacks', array( __CLASS__, 'end_daymark_update' ) );
 	}
 
 	/**
@@ -140,17 +153,47 @@ class PFBT_Format_Policy {
 	}
 
 	/**
-	 * Whether every save reclassifies the post from its content.
+	 * Whether this save reclassifies the post from its content.
 	 *
 	 * Daymark resets a Mark's format on each publish and edit, so under the
 	 * Post Formats policy the detector reapplies its result after Daymark
-	 * instead of applying once.
+	 * instead of applying once. Other saves of a Mark (wp-admin, Quick
+	 * Edit, WP-CLI, or any save once Daymark is off) apply once, so they
+	 * keep a format someone picked there.
 	 *
 	 * @param int $post_id Post ID.
 	 * @return bool
 	 */
 	public static function reclassifies_on_save( $post_id ) {
-		return self::is_daymark_mark( $post_id ) && self::POST_FORMATS === self::get_daymark_policy();
+		return (int) $post_id === self::$daymark_write && self::is_daymark_mark( $post_id ) && self::POST_FORMATS === self::get_daymark_policy();
+	}
+
+	/**
+	 * Note the Mark a Daymark edit request is about to write.
+	 *
+	 * @param mixed           $response Response so far.
+	 * @param array           $handler  Matched route handler.
+	 * @param WP_REST_Request $request  Request.
+	 * @return mixed Unchanged response.
+	 */
+	public static function start_daymark_update( $response, $handler, $request ) {
+		if ( 'GET' !== $request->get_method() && preg_match( '#^/daymark/v1/marks/(\d+)$#', $request->get_route(), $matches ) ) {
+			self::$daymark_write = (int) $matches[1];
+		}
+
+		return $response;
+	}
+
+	/**
+	 * Forget the Mark once the request's callbacks have run.
+	 *
+	 * @param mixed $response Response.
+	 * @return mixed Unchanged response.
+	 */
+	public static function end_daymark_update( $response ) {
+		self::$daymark_write = 0;
+
+		return $response;
 	}
 
 	/**
@@ -174,8 +217,16 @@ class PFBT_Format_Policy {
 	public static function classify_published_mark( $post_id ) {
 		$post = get_post( $post_id );
 
-		if ( $post instanceof WP_Post && self::reclassifies_on_save( $post->ID ) ) {
+		if ( ! $post instanceof WP_Post ) {
+			return;
+		}
+
+		self::$daymark_write = $post->ID;
+
+		if ( self::reclassifies_on_save( $post->ID ) ) {
 			PFBT_Format_Detector::instance()->detect_and_set_format( $post->ID, $post, true );
 		}
+
+		self::$daymark_write = 0;
 	}
 }

@@ -10,7 +10,8 @@
  *              apply_post_format( mixed )   includes/class-publisher.php:1006 (clears the term)
  *              set_mark_kind( mixed )       includes/class-publisher.php:1007 (kind = photo)
  *              daymark_published            includes/class-publisher.php:1027
- *   update():  apply_post_format( mixed )   includes/class-publisher.php:1336
+ *   update():  POST /daymark/v1/marks/<id>   includes/class-rest-controller.php:4466
+ *              apply_post_format( mixed )   includes/class-publisher.php:1336
  *              wp_update_post()             includes/class-publisher.php:1394
  *              set_mark_kind( mixed )       includes/class-publisher.php:1477
  *
@@ -162,6 +163,10 @@ class Test_Format_Policy extends WP_UnitTestCase {
 	 * @param string $status  Status Daymark saves.
 	 */
 	private function daymark_update( $post_id, $status ) {
+		// WP_REST_Server runs update() between these filters.
+		$request = new WP_REST_Request( 'POST', '/daymark/v1/marks/' . $post_id );
+		apply_filters( 'rest_request_before_callbacks', null, array(), $request );
+
 		set_post_format( $post_id, false );
 		$result = wp_update_post(
 			array(
@@ -173,6 +178,8 @@ class Test_Format_Policy extends WP_UnitTestCase {
 		);
 		$this->assertSame( $post_id, $result );
 		wp_set_object_terms( $post_id, 'photo', 'kind' );
+
+		apply_filters( 'rest_request_after_callbacks', null, array(), $request );
 	}
 
 	/**

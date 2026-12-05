@@ -303,4 +303,203 @@ class Test_Format_Templates_Opt_In extends WP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * Switch to a fixture theme, failing when its files are missing.
+	 *
+	 * @param string $stylesheet Fixture theme directory name.
+	 * @param bool   $blocks     Whether the theme supports block templates.
+	 */
+	private function use_fixture_theme( $stylesheet, $blocks ) {
+		register_theme_directory( PFBT_PLUGIN_DIR . 'tests/fixtures/themes' );
+		wp_clean_themes_cache();
+		$this->assertTrue( wp_get_theme( $stylesheet )->exists(), "Fixture theme {$stylesheet} must exist." );
+		switch_theme( $stylesheet );
+		// Switching themes in a test does not rerun Core's after_setup_theme hook.
+		if ( $blocks ) {
+			add_theme_support( 'block-templates' );
+		} else {
+			remove_theme_support( 'block-templates' );
+		}
+		$this->assertSame( $stylesheet, get_stylesheet() );
+	}
+
+	/**
+	 * Run a callback with format templates on, then restore theme state.
+	 *
+	 * @param callable $test Test body.
+	 */
+	private function with_format_templates( $test ) {
+		global $_wp_current_template_id;
+
+		$roots       = $GLOBALS['wp_theme_directories'];
+		$features    = $GLOBALS['_wp_theme_features'] ?? array();
+		$template_id = $_wp_current_template_id;
+		update_option( PFBT_Block_Templates::OPTION_KEY, true );
+
+		try {
+			$test();
+		} finally {
+			switch_theme( 'twentytwentyfive' );
+			$GLOBALS['wp_theme_directories'] = $roots;
+			$GLOBALS['_wp_theme_features']   = $features;
+			$_wp_current_template_id         = $template_id;
+			wp_clean_themes_cache();
+		}
+	}
+
+	/**
+	 * Switch to the block parent's child theme that ships format-named PHP files.
+	 *
+	 * Core never lists single-post-aside.php or archive-post-format-aside.php,
+	 * so the format candidate must resolve only as a block template.
+	 */
+	private function use_php_child_fixture() {
+		$this->use_fixture_theme( 'pfbt-php-child', true );
+		$this->assertSame( 'pfbt-block-parent', get_template() );
+		$this->assertFileExists( get_stylesheet_directory() . '/single-post-aside.php' );
+		$this->assertFileExists( get_stylesheet_directory() . '/archive-post-format-aside.php' );
+		$this->assertFileExists( get_template_directory() . '/templates/single-post-aside.html' );
+		$this->assertFileExists( get_template_directory() . '/templates/archive-post-format-aside.html' );
+	}
+
+	/**
+	 * A child single-post-aside.php stays out of single routing.
+	 */
+	public function test_v2_single_candidate_skips_child_php_file() {
+		$this->with_format_templates(
+			function () {
+				global $_wp_current_template_id;
+
+				$this->use_php_child_fixture();
+				$post_id = self::factory()->post->create( array( 'post_name' => 'release-notes' ) );
+				set_post_format( $post_id, 'aside' );
+				$this->go_to( get_permalink( $post_id ) );
+				$this->assertTrue( is_singular( 'post' ) );
+				$_wp_current_template_id = null;
+				$this->assertSame( ABSPATH . WPINC . '/template-canvas.php', get_single_template(), 'Single route loaded a child PHP file.' );
+				$this->assertSame( 'pfbt-php-child//single-post-aside', $_wp_current_template_id );
+			}
+		);
+	}
+
+	/**
+	 * A child archive-post-format-aside.php stays out of archive routing.
+	 */
+	public function test_v2_archive_candidate_skips_child_php_file() {
+		$this->with_format_templates(
+			function () {
+				global $_wp_current_template_id;
+
+				$this->use_php_child_fixture();
+				$post_id = self::factory()->post->create();
+				set_post_format( $post_id, 'aside' );
+				$url = get_term_link( 'post-format-aside', 'post_format' );
+				$this->assertIsString( $url );
+				$this->go_to( $url );
+				$this->assertTrue( is_tax( 'post_format' ) );
+				$_wp_current_template_id = null;
+				$this->assertSame( ABSPATH . WPINC . '/template-canvas.php', get_taxonomy_template(), 'Archive route loaded a child PHP file.' );
+				$this->assertSame( 'pfbt-php-child//archive-post-format-aside', $_wp_current_template_id );
+			}
+		);
+	}
+
+	/**
+	 * A theme's own block format template still wins with format templates on.
+	 */
+	public function test_v2_theme_block_format_template_wins() {
+		$this->with_format_templates(
+			function () {
+				global $_wp_current_template_id;
+
+				$this->use_fixture_theme( 'pfbt-block-parent', true );
+				$this->assertTrue( wp_is_block_theme() );
+				$post_id = self::factory()->post->create( array( 'post_name' => 'release-notes' ) );
+				set_post_format( $post_id, 'aside' );
+				$this->go_to( get_permalink( $post_id ) );
+				$_wp_current_template_id = null;
+
+				$this->assertSame( ABSPATH . WPINC . '/template-canvas.php', get_single_template() );
+				$this->assertSame( 'pfbt-block-parent//single-post-aside', $_wp_current_template_id );
+			}
+		);
+	}
+
+	/**
+	 * Assigned format slugs in any spelling.
+	 *
+	 * @return array[]
+	 */
+	public function data_assigned_format_slugs() {
+		return array(
+			'bare' => array( 'single-post-aside' ),
+			'html' => array( 'single-post-aside.html' ),
+			'php'  => array( 'single-post-aside.php' ),
+		);
+	}
+
+	/**
+	 * An assigned format template keeps priority over a post-specific one.
+	 *
+	 * @dataProvider data_assigned_format_slugs
+	 *
+	 * @param string $assigned Value stored in _wp_page_template.
+	 */
+	public function test_v2_assigned_format_slug_outranks_post_specific_template( $assigned ) {
+		$this->with_format_templates(
+			function () use ( $assigned ) {
+				global $_wp_current_template_id;
+
+				add_theme_support( 'block-templates' );
+				foreach ( array( 'single-post-aside', 'single-post-example' ) as $slug ) {
+					$template = self::factory()->post->create(
+						array(
+							'post_type'    => 'wp_template',
+							'post_status'  => 'publish',
+							'post_name'    => $slug,
+							'post_content' => "<!-- wp:paragraph --><p>{$slug}</p><!-- /wp:paragraph -->",
+						)
+					);
+					$this->assertIsArray( wp_set_object_terms( $template, 'twentytwentyfive', 'wp_theme' ) );
+				}
+
+				$post_id = self::factory()->post->create( array( 'post_name' => 'example' ) );
+				set_post_format( $post_id, 'aside' );
+				update_post_meta( $post_id, '_wp_page_template', $assigned );
+				$this->go_to( get_permalink( $post_id ) );
+				$this->assertSame( $assigned, get_page_template_slug( $post_id ) );
+				$_wp_current_template_id = null;
+
+				$this->assertSame( ABSPATH . WPINC . '/template-canvas.php', get_single_template() );
+				$this->assertSame( 'twentytwentyfive//single-post-aside', $_wp_current_template_id );
+			}
+		);
+	}
+
+	/**
+	 * A classic theme keeps Core's PHP hierarchy with format templates on.
+	 */
+	public function test_v2_routing_leaves_classic_theme_hierarchy_unchanged() {
+		$this->with_format_templates(
+			function () {
+				$this->use_fixture_theme( 'pfbt-classic-routing', false );
+				$this->assertFalse( wp_is_block_theme() );
+				$this->assertFalse( current_theme_supports( 'block-templates' ) );
+				$this->assertFileExists( get_stylesheet_directory() . '/single-post-aside.php' );
+
+				$post_id = self::factory()->post->create( array( 'post_name' => 'classic-example' ) );
+				set_post_format( $post_id, 'aside' );
+				$this->go_to( get_permalink( $post_id ) );
+				$single = array( 'single-post-classic-example.php', 'single-post.php', 'single.php' );
+				$this->assertSame( $single, apply_filters( 'single_template_hierarchy', $single ) );
+				$this->assertSame( get_stylesheet_directory() . '/single.php', get_single_template() );
+
+				$url = get_term_link( 'post-format-aside', 'post_format' );
+				$this->assertIsString( $url );
+				$this->go_to( $url );
+				$taxonomy = array( 'taxonomy-post_format-post-format-aside.php', 'taxonomy-post_format.php', 'taxonomy.php' );
+				$this->assertSame( $taxonomy, apply_filters( 'taxonomy_template_hierarchy', $taxonomy ) );
+			}
+		);
+	}
 }

@@ -110,7 +110,7 @@ class PFBT_Settings_Page {
 	 * Explain what the format ownership setting changes.
 	 */
 	public static function render_format_policy_intro() {
-		echo '<p>' . esc_html__( 'Choose who sets the post format of posts created in Daymark. Ordinary posts keep automatic format detection either way. A format you pick for a single post is never overwritten.', 'post-formats-for-block-themes' ) . '</p>';
+		echo '<p>' . esc_html__( 'Choose who sets the post format of posts created in Daymark. Ordinary posts keep automatic format detection either way. Editing a Mark in Daymark sets its format again, replacing a format picked for it in WordPress.', 'post-formats-for-block-themes' ) . '</p>';
 	}
 
 	/**

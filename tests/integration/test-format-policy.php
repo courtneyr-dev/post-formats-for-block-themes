@@ -11,6 +11,7 @@
  *              set_mark_kind( mixed )       includes/class-publisher.php:1007 (kind = photo)
  *              daymark_published            includes/class-publisher.php:1027
  *   update():  POST /daymark/v1/marks/<id>   includes/class-rest-controller.php:4466
+ *              (the edit handler; this suite registers a stand-in)
  *              apply_post_format( mixed )   includes/class-publisher.php:1336
  *              wp_update_post()             includes/class-publisher.php:1394
  *              set_mark_kind( mixed )       includes/class-publisher.php:1477
@@ -163,23 +164,45 @@ class Test_Format_Policy extends WP_UnitTestCase {
 	 * @param string $status  Status Daymark saves.
 	 */
 	private function daymark_update( $post_id, $status ) {
-		// WP_REST_Server runs update() between these filters.
-		$request = new WP_REST_Request( 'POST', '/daymark/v1/marks/' . $post_id );
-		apply_filters( 'rest_request_before_callbacks', null, array(), $request );
+		// Daymark runs update() from the edit handler of this route, so the
+		// replay goes through a stand-in for that handler.
+		$update = function () use ( $post_id, $status ) {
+			set_post_format( $post_id, false );
+			$result = wp_update_post(
+				array(
+					'ID'           => $post_id,
+					'post_content' => wp_slash( self::MIXED_CONTENT ),
+					'post_status'  => $status,
+				),
+				true
+			);
+			$this->assertSame( $post_id, $result );
+			wp_set_object_terms( $post_id, 'photo', 'kind' );
 
-		set_post_format( $post_id, false );
-		$result = wp_update_post(
-			array(
-				'ID'           => $post_id,
-				'post_content' => wp_slash( self::MIXED_CONTENT ),
-				'post_status'  => $status,
-			),
-			true
-		);
-		$this->assertSame( $post_id, $result );
-		wp_set_object_terms( $post_id, 'photo', 'kind' );
+			return rest_ensure_response( array( 'id' => $post_id ) );
+		};
 
-		apply_filters( 'rest_request_after_callbacks', null, array(), $request );
+		$register = static function () use ( $update ) {
+			register_rest_route(
+				'daymark/v1',
+				'/marks/(?P<id>\d+)',
+				array(
+					array(
+						'methods'             => WP_REST_Server::EDITABLE,
+						'callback'            => $update,
+						'permission_callback' => '__return_true',
+					),
+				)
+			);
+		};
+
+		add_action( 'rest_api_init', $register );
+		$GLOBALS['wp_rest_server'] = null;
+		$response                  = rest_do_request( new WP_REST_Request( 'POST', '/daymark/v1/marks/' . $post_id ) );
+		remove_action( 'rest_api_init', $register );
+		$GLOBALS['wp_rest_server'] = null;
+
+		$this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
 	}
 
 	/**

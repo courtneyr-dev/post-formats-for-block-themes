@@ -25,7 +25,7 @@ Next release: 1.2.0. The new template default changes what format posts render, 
 
 ### Fixed
 
-- A format sent in a REST create or update, Standard included, is the post's explicit choice: the kind → format bridge no longer replaces it, including a kind sent in the same request.
+- A format sent in a REST create or update that changes the post's format, Standard included, is the post's explicit choice: the kind → format bridge no longer replaces it, including a kind sent in the same request. Sending the post's current format changes nothing.
 - Theme-supplied Aside Post Title blocks stay visible when the format stylesheet loads. Bundled Aside headings still use the `pfbt-format-title-sr` class to hide them visually.
 
 ### Added

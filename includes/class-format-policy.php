@@ -58,6 +58,13 @@ class PFBT_Format_Policy {
 	const DAYMARK_FLAG = '_daymark_is_mark';
 
 	/**
+	 * Daymark's single-Mark route.
+	 *
+	 * @var string
+	 */
+	const DAYMARK_MARK_ROUTE = '/daymark/v1/marks/(?P<id>\d+)';
+
+	/**
 	 * The Mark Daymark is writing right now, or 0.
 	 *
 	 * @var int
@@ -77,10 +84,10 @@ class PFBT_Format_Policy {
 		add_action( 'daymark_published', array( __CLASS__, 'classify_published_mark' ), 20 );
 
 		// Daymark's update() resets a Mark's format, then saves it with
-		// wp_update_post(); its only caller is this route (Daymark 0.23.0
-		// class-publisher.php:1336 then :1394, class-rest-controller.php:4466).
-		add_filter( 'rest_request_before_callbacks', array( __CLASS__, 'start_daymark_update' ), 10, 3 );
-		add_filter( 'rest_request_after_callbacks', array( __CLASS__, 'end_daymark_update' ) );
+		// wp_update_post(); its only caller is the edit handler of the
+		// single-Mark route (Daymark 0.23.0 class-publisher.php:1336 then
+		// :1394, class-rest-controller.php:4466).
+		add_filter( 'rest_endpoints', array( __CLASS__, 'wrap_daymark_update' ) );
 	}
 
 	/**
@@ -169,41 +176,80 @@ class PFBT_Format_Policy {
 	}
 
 	/**
-	 * Note the Mark a Daymark edit request is about to write.
+	 * Run Daymark's edit handler (POST, PUT, PATCH) as a Daymark write.
 	 *
-	 * @param mixed           $response Response so far.
-	 * @param array           $handler  Matched route handler.
-	 * @param WP_REST_Request $request  Request.
-	 * @return mixed Unchanged response.
+	 * Wrapping the callback, rather than pairing the before and after
+	 * callback filters, keeps the write scoped to that call: a nested REST
+	 * request can't end it early, and an exception can't leave it set. The
+	 * route's DELETE handler trashes the Mark and isn't wrapped.
+	 *
+	 * @param array $endpoints Registered routes and their handlers.
+	 * @return array Routes, with Daymark's edit handler wrapped.
 	 */
-	public static function start_daymark_update( $response, $handler, $request ) {
-		if ( 'GET' !== $request->get_method() && preg_match( '#^/daymark/v1/marks/(\d+)$#', $request->get_route(), $matches ) ) {
-			self::$daymark_write = (int) $matches[1];
+	public static function wrap_daymark_update( $endpoints ) {
+		if ( empty( $endpoints[ self::DAYMARK_MARK_ROUTE ] ) || ! is_array( $endpoints[ self::DAYMARK_MARK_ROUTE ] ) ) {
+			return $endpoints;
 		}
 
-		return $response;
+		foreach ( $endpoints[ self::DAYMARK_MARK_ROUTE ] as $key => $handler ) {
+			if ( ! is_int( $key ) || ! is_array( $handler ) || empty( $handler['callback'] ) || ! isset( $handler['methods'] ) ) {
+				continue;
+			}
+
+			$methods = is_array( $handler['methods'] ) ? $handler['methods'] : explode( ',', (string) $handler['methods'] );
+			$methods = array_map( 'strtoupper', array_map( 'trim', $methods ) );
+
+			if ( ! array_intersect( $methods, array( 'POST', 'PUT', 'PATCH' ) ) ) {
+				continue;
+			}
+
+			$callback = $handler['callback'];
+
+			$endpoints[ self::DAYMARK_MARK_ROUTE ][ $key ]['callback'] = static function ( $request ) use ( $callback ) {
+				return self::as_daymark_write( (int) $request['id'], $callback, $request );
+			};
+		}
+
+		return $endpoints;
 	}
 
 	/**
-	 * Forget the Mark once the request's callbacks have run.
+	 * Call a function while Daymark writes a Mark, then restore the Mark
+	 * an outer Daymark write had set.
 	 *
-	 * @param mixed $response Response.
-	 * @return mixed Unchanged response.
+	 * @param int      $post_id  Mark ID.
+	 * @param callable $callback Function to call.
+	 * @param mixed    ...$args  Arguments for the function.
+	 * @return mixed The function's return value.
 	 */
-	public static function end_daymark_update( $response ) {
-		self::$daymark_write = 0;
+	private static function as_daymark_write( $post_id, $callback, ...$args ) {
+		$previous            = self::$daymark_write;
+		self::$daymark_write = (int) $post_id;
 
-		return $response;
+		try {
+			return call_user_func_array( $callback, $args );
+		} finally {
+			self::$daymark_write = $previous;
+		}
 	}
 
 	/**
-	 * Record a format sent in a REST request as the post's explicit choice.
+	 * Record a format sent in a REST request as the post's explicit choice
+	 * when it changes the post's format. Core applies the request's format
+	 * after this action, so get_post_format() still returns the old one.
+	 * Sending the current format, Standard included, changes nothing.
 	 *
 	 * @param WP_Post         $post    Inserted or updated post.
 	 * @param WP_REST_Request $request Request.
 	 */
 	public static function record_explicit_rest_format( $post, $request ) {
-		if ( $post instanceof WP_Post && 'post' === $post->post_type && $request->has_param( 'format' ) ) {
+		if ( ! $post instanceof WP_Post || 'post' !== $post->post_type || ! $request->has_param( 'format' ) ) {
+			return;
+		}
+
+		$current = get_post_format( $post );
+
+		if ( ( $current ? $current : 'standard' ) !== (string) $request['format'] ) {
 			PFBT_Format_Detector::mark_as_manual( $post->ID );
 		}
 	}
@@ -221,12 +267,13 @@ class PFBT_Format_Policy {
 			return;
 		}
 
-		self::$daymark_write = $post->ID;
-
-		if ( self::reclassifies_on_save( $post->ID ) ) {
-			PFBT_Format_Detector::instance()->detect_and_set_format( $post->ID, $post, true );
-		}
-
-		self::$daymark_write = 0;
+		self::as_daymark_write(
+			$post->ID,
+			static function () use ( $post ) {
+				if ( self::reclassifies_on_save( $post->ID ) ) {
+					PFBT_Format_Detector::instance()->detect_and_set_format( $post->ID, $post, true );
+				}
+			}
+		);
 	}
 }

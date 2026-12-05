@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Next release: 1.2.0. The new template default changes what format posts render, so this is a minor release, not 1.1.13.
 
+### Added
+
+- Settings → Post Formats → Format ownership chooses who sets the format of a Daymark Mark. Post Formats (the default, and the behavior before this setting) classifies a Mark from its first block on every Daymark publish and edit, so a photo and video Mark is Image even without the kind bridge. Daymark leaves the format Daymark assigns, so the same Mark stays Standard; Post Formats then neither detects nor bridges kinds for Marks. Ordinary posts are unchanged. The `pfbt_daymark_format_policy` filter overrides the option.
+
 ### Changed
 
 - The plugin no longer adds templates to any theme by default. `pfbt_register_format_templates` now defaults to `false`, and every legacy template hook checks it: the `get_block_templates` injection of the nine `single-format-*` templates and the "Default" pseudo-template, their lookup by id, the `single-format-*` template types, the template-type warning suppression, the REST template and post responses, and the automatic assignment and clearing on save.
@@ -21,6 +25,7 @@ Next release: 1.2.0. The new template default changes what format posts render, 
 
 ### Fixed
 
+- A format sent in a REST create or update, Standard included, is the post's explicit choice: the kind → format bridge no longer replaces it, including a kind sent in the same request.
 - Theme-supplied Aside Post Title blocks stay visible when the format stylesheet loads. Bundled Aside headings still use the `pfbt-format-title-sr` class to hide them visually.
 
 ### Added

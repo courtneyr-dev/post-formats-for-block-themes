@@ -87,6 +87,54 @@ class PFBT_Settings_Page {
 			'pfbt_icon_section',
 			array( 'label_for' => PFBT_Icon_Set::OPTION_KEY . '_hand-drawn' )
 		);
+
+		PFBT_Format_Policy::register_setting();
+
+		add_settings_section(
+			'pfbt_format_policy_section',
+			__( 'Format ownership', 'post-formats-for-block-themes' ),
+			array( __CLASS__, 'render_format_policy_intro' ),
+			self::PAGE_SLUG
+		);
+
+		add_settings_field(
+			PFBT_Format_Policy::OPTION,
+			__( 'Daymark Marks', 'post-formats-for-block-themes' ),
+			array( __CLASS__, 'render_format_policy_field' ),
+			self::PAGE_SLUG,
+			'pfbt_format_policy_section'
+		);
+	}
+
+	/**
+	 * Explain what the format ownership setting changes.
+	 */
+	public static function render_format_policy_intro() {
+		echo '<p>' . esc_html__( 'Choose who sets the post format of posts created in Daymark. Ordinary posts keep automatic format detection either way. A format you pick for a single post is never overwritten.', 'post-formats-for-block-themes' ) . '</p>';
+	}
+
+	/**
+	 * Render the Daymark format policy radios.
+	 */
+	public static function render_format_policy_field() {
+		$active  = PFBT_Format_Policy::sanitize( get_option( PFBT_Format_Policy::OPTION, PFBT_Format_Policy::POST_FORMATS ) );
+		$choices = array(
+			PFBT_Format_Policy::POST_FORMATS => __( 'Post Formats: classify each Mark from its first block, so a photo and video Mark becomes Image', 'post-formats-for-block-themes' ),
+			PFBT_Format_Policy::DAYMARK      => __( 'Daymark: keep the format Daymark assigns, so a photo and video Mark stays Standard', 'post-formats-for-block-themes' ),
+		);
+		?>
+		<fieldset>
+			<legend class="screen-reader-text"><?php esc_html_e( 'Daymark Marks', 'post-formats-for-block-themes' ); ?></legend>
+			<?php foreach ( $choices as $value => $label ) : ?>
+				<p>
+					<label>
+						<input type="radio" name="<?php echo esc_attr( PFBT_Format_Policy::OPTION ); ?>" value="<?php echo esc_attr( $value ); ?>" <?php checked( $value, $active ); ?> />
+						<?php echo esc_html( $label ); ?>
+					</label>
+				</p>
+			<?php endforeach; ?>
+		</fieldset>
+		<?php
 	}
 
 	/**

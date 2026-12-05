@@ -346,6 +346,10 @@ class PFBT_Post_Kinds_Integration {
 			return;
 		}
 
+		if ( ! PFBT_Format_Policy::origin_allows_classification( $object_id ) ) {
+			return;
+		}
+
 		// No format term means the standard format.
 		$format = 'standard';
 
@@ -425,6 +429,12 @@ class PFBT_Post_Kinds_Integration {
 
 		// Only proceed if auto-suggestion is enabled.
 		if ( ! $this->should_auto_suggest_format() ) {
+			return;
+		}
+
+		// An explicit format, Standard included, outranks the kind; the
+		// origin's policy decides whether this plugin owns the format.
+		if ( PFBT_Format_Detector::is_manual( $object_id ) || ! PFBT_Format_Policy::origin_allows_classification( $object_id ) ) {
 			return;
 		}
 

@@ -134,10 +134,18 @@ class PFBT_Format_Detector {
 			return;
 		}
 
+		// The origin's site default decides whether this plugin owns the
+		// format (a Daymark Mark under the Daymark policy does not).
+		if ( ! PFBT_Format_Policy::origin_allows_classification( $post_id ) ) {
+			return;
+		}
+
 		// Apply-once: after the detector has classified a post, later saves
 		// never reclassify. Gutenberg omits the format param when unchanged,
-		// so re-detection would silently revert a user's format edit.
-		if ( get_post_meta( $post_id, self::META_KEY_APPLIED, true ) ) {
+		// so re-detection would silently revert a user's format edit. A
+		// Daymark Mark under the Post Formats policy is the exception:
+		// Daymark resets its format on every publish and edit.
+		if ( get_post_meta( $post_id, self::META_KEY_APPLIED, true ) && ! PFBT_Format_Policy::reclassifies_on_save( $post_id ) ) {
 			return;
 		}
 

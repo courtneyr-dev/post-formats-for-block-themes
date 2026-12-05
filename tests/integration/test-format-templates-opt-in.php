@@ -25,11 +25,19 @@ class Test_Format_Templates_Opt_In extends WP_UnitTestCase {
 	private $previous_theme;
 
 	/**
+	 * Theme features before the case added block template support.
+	 *
+	 * @var array
+	 */
+	private $previous_features;
+
+	/**
 	 * Run on Twenty Twenty-Five, a theme with no format templates of its own.
 	 */
 	public function set_up() {
 		parent::set_up();
-		$this->previous_theme = get_stylesheet();
+		$this->previous_theme    = get_stylesheet();
+		$this->previous_features = $GLOBALS['_wp_theme_features'] ?? array();
 		$this->assertTrue(
 			wp_get_theme( 'twentytwentyfive' )->exists(),
 			'Twenty Twenty-Five must be installed in the test suite.'
@@ -47,6 +55,7 @@ class Test_Format_Templates_Opt_In extends WP_UnitTestCase {
 		delete_option( PFBT_Block_Templates::OPTION_KEY );
 		set_current_screen( 'front' );
 		switch_theme( $this->previous_theme );
+		$GLOBALS['_wp_theme_features'] = $this->previous_features;
 		WP_Theme_JSON_Resolver::clean_cached_data();
 		wp_clean_theme_json_cache();
 		parent::tear_down();
@@ -171,13 +180,14 @@ class Test_Format_Templates_Opt_In extends WP_UnitTestCase {
 	 */
 	public function test_v2_single_template_follows_specific_candidates() {
 		update_option( PFBT_Block_Templates::OPTION_KEY, true );
+		add_theme_support( 'block-templates' );
 		$post_id = self::factory()->post->create();
 		set_post_format( $post_id, 'aside' );
 		$this->go_to( get_permalink( $post_id ) );
 
 		$templates = array( 'assigned.php', 'single-post-example.php', 'single-post.php', 'single.php' );
 		$this->assertSame(
-			array( 'assigned.php', 'single-post-example.php', 'single-post-aside.php', 'single-post.php', 'single.php' ),
+			array( 'assigned.php', 'single-post-example.php', 'single-post-aside', 'single-post.php', 'single.php' ),
 			apply_filters( 'single_template_hierarchy', $templates )
 		);
 	}
@@ -187,6 +197,7 @@ class Test_Format_Templates_Opt_In extends WP_UnitTestCase {
 	 */
 	public function test_v2_archive_template_follows_format_term_candidate() {
 		update_option( PFBT_Block_Templates::OPTION_KEY, true );
+		add_theme_support( 'block-templates' );
 		$post_id = self::factory()->post->create();
 		set_post_format( $post_id, 'aside' );
 		$url = get_term_link( 'post-format-aside', 'post_format' );
@@ -195,7 +206,7 @@ class Test_Format_Templates_Opt_In extends WP_UnitTestCase {
 
 		$templates = array( 'taxonomy-post_format-post-format-aside.php', 'taxonomy-post_format.php', 'taxonomy.php' );
 		$this->assertSame(
-			array( 'taxonomy-post_format-post-format-aside.php', 'archive-post-format-aside.php', 'taxonomy-post_format.php', 'taxonomy.php' ),
+			array( 'taxonomy-post_format-post-format-aside.php', 'archive-post-format-aside', 'taxonomy-post_format.php', 'taxonomy.php' ),
 			apply_filters( 'taxonomy_template_hierarchy', $templates )
 		);
 	}
@@ -249,13 +260,13 @@ class Test_Format_Templates_Opt_In extends WP_UnitTestCase {
 			);
 			$this->assertIsArray( wp_set_object_terms( $specific_template, 'twentytwentyfive', 'wp_theme' ) );
 
-			foreach ( array( 'single-post', 'single' ) as $assigned ) {
+			foreach ( array( 'single-post', 'single', 'single-post.html', 'single.html' ) as $assigned ) {
 				update_post_meta( $post_id, '_wp_page_template', $assigned );
 				$this->go_to( get_permalink( $post_id ) );
 				$this->assertSame( $assigned, get_page_template_slug( $post_id ) );
 				$_wp_current_template_id = null;
 				$this->assertSame( ABSPATH . WPINC . '/template-canvas.php', get_single_template() );
-				$this->assertSame( 'twentytwentyfive//' . $assigned, $_wp_current_template_id );
+				$this->assertSame( 'twentytwentyfive//' . str_replace( '.html', '', $assigned ), $_wp_current_template_id );
 			}
 
 			$url = get_term_link( 'post-format-aside', 'post_format' );

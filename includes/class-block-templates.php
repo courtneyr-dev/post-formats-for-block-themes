@@ -326,15 +326,17 @@ class PFBT_Block_Templates {
 	 * Add an opted-in format template before Core's generic fallback.
 	 *
 	 * Keep any assigned, post-specific, or term-specific templates ahead of
-	 * the plugin's format candidate. Core strips the filename extension when
-	 * it looks up a block template.
+	 * the plugin's format candidate. The candidate has no extension, so
+	 * locate_template() never matches a PHP file and only Core's block
+	 * template lookup can resolve it. Themes without block template support
+	 * keep Core's hierarchy.
 	 *
 	 * @since 2.0.0
 	 * @param string[] $templates Default WP template hierarchy filenames.
 	 * @return string[] Filtered hierarchy.
 	 */
 	public function filter_template_hierarchy( $templates ) {
-		if ( ! $this->is_enabled() ) {
+		if ( ! $this->is_enabled() || ! current_theme_supports( 'block-templates' ) ) {
 			return $templates;
 		}
 
@@ -343,22 +345,29 @@ class PFBT_Block_Templates {
 			$format  = get_post_format( $post_id );
 			if ( in_array( $format, self::FORMATS, true ) ) {
 				$generic  = array( 'single-post.php', 'single.php' );
-				$assigned = get_page_template_slug( $post_id );
+				$assigned = self::template_slug( (string) get_page_template_slug( $post_id ) );
+				$first    = (string) reset( $templates );
 				foreach ( $generic as $fallback ) {
-					if ( reset( $templates ) === $assigned && ( $fallback === $assigned || $fallback === $assigned . '.php' ) ) {
+					if ( self::template_slug( $first ) === $assigned && self::template_slug( $fallback ) === $assigned ) {
 						// Preserve Core's PHP cutoff and the original ordering in hybrid themes.
 						if ( locate_template( $templates ) ) {
 							return $templates;
 						}
 
 						// Core ranks duplicate block slugs by their last position.
-						$templates = array_merge( array( $assigned ), array_diff( array_slice( $templates, 1 ), array( $assigned, $fallback ) ) );
+						$rest = array();
+						foreach ( array_slice( $templates, 1 ) as $template ) {
+							if ( self::template_slug( $template ) !== $assigned ) {
+								$rest[] = $template;
+							}
+						}
+						$templates = array_merge( array( $first ), $rest );
 						$generic   = array_diff( $generic, array( $fallback ) );
 						break;
 					}
 				}
 
-				return $this->insert_format_template( $templates, "single-post-{$format}.php", $generic );
+				return $this->insert_format_template( $templates, "single-post-{$format}", $generic );
 			}
 		}
 
@@ -369,7 +378,7 @@ class PFBT_Block_Templates {
 				if ( in_array( $format, self::FORMATS, true ) ) {
 					return $this->insert_format_template(
 						$templates,
-						"archive-post-format-{$format}.php",
+						"archive-post-format-{$format}",
 						array( 'taxonomy-post_format.php', 'taxonomy.php' )
 					);
 				}
@@ -380,25 +389,37 @@ class PFBT_Block_Templates {
 	}
 
 	/**
-	 * Insert a format filename before the first generic candidate.
+	 * Insert a format slug before the first generic candidate.
 	 *
 	 * @param string[] $templates Template filenames in Core search order.
-	 * @param string   $filename  Format template filename.
+	 * @param string   $slug      Format template slug, without an extension.
 	 * @param string[] $generic   Generic fallbacks for this query type.
 	 * @return string[] Filtered hierarchy.
 	 */
-	private function insert_format_template( $templates, $filename, $generic ) {
-		if ( in_array( $filename, $templates, true ) ) {
-			return $templates;
+	private function insert_format_template( $templates, $slug, $generic ) {
+		foreach ( $templates as $template ) {
+			if ( self::template_slug( $template ) === $slug ) {
+				return $templates;
+			}
 		}
 
 		foreach ( array_values( $templates ) as $index => $template ) {
 			if ( in_array( $template, $generic, true ) ) {
-				array_splice( $templates, $index, 0, array( $filename ) );
+				array_splice( $templates, $index, 0, array( $slug ) );
 				break;
 			}
 		}
 
 		return $templates;
+	}
+
+	/**
+	 * Strip a .php or .html suffix the way Core does for block template slugs.
+	 *
+	 * @param string $template Template filename or slug.
+	 * @return string Slug.
+	 */
+	private static function template_slug( $template ) {
+		return (string) preg_replace( '/\.(php|html)$/', '', $template );
 	}
 }

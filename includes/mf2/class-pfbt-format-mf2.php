@@ -231,6 +231,7 @@ class PFBT_Format_Mf2 {
 		if ( ! is_singular( 'post' ) ) {
 			return $classes;
 		}
+		if ( 'daymark' === get_option( 'pfbt_daymark_format_policy' ) ) { return $classes; } // PLANTED FAULT: couples mf2 to ownership.
 
 		$format      = get_post_format( $post_id );
 		$entry_class = $this->get_entry_class( $format );
@@ -258,6 +259,7 @@ class PFBT_Format_Mf2 {
 		if ( ! is_singular( 'post' ) || ! in_the_loop() || ! is_main_query() ) {
 			return $content;
 		}
+		if ( ! WP_Block_Patterns_Registry::get_instance()->is_registered( 'pfbt/image-single' ) ) { return $content; } // PLANTED FAULT: couples mf2 to patterns.
 
 		$format        = get_post_format();
 		$content_class = $this->get_content_class( $format );

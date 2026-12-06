@@ -144,11 +144,11 @@ class PFBT_Post_Kinds_Integration {
 			'eat'         => 'status',   // Food log.
 			'drink'       => 'status',   // Drink log.
 			'mood'        => 'status',   // Mood updates.
-			'play'        => 'status',   // Game/play sessions.
+			'play'        => 'chat',     // Game/play sessions.
 			'read'        => 'status',   // Reading progress.
 			'jam'         => 'status',   // Currently-listening jams.
-			'wish'        => 'status',   // Wishlist items.
-			'acquisition' => 'status',   // New acquisitions.
+			'wish'        => 'chat',     // Wishlist items.
+			'acquisition' => 'chat',     // New acquisitions.
 		);
 
 		/**

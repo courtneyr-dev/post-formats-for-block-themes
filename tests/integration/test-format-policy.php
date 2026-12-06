@@ -515,4 +515,169 @@ class Test_Format_Policy extends WP_UnitTestCase {
 		$this->assertSame( $before, array_column( $registry->get_all_registered(), 'name' ) );
 		$this->assertSame( 'daymark', get_option( self::OPTION ) );
 	}
+
+	/**
+	 * Rendered microformats depend on the format microformats option alone.
+	 *
+	 * Crosses the option (on, off) with each format ownership policy and with
+	 * this plugin's editor patterns registered and unregistered. For each
+	 * state it rebuilds the mf2 generator the way a new request does, renders
+	 * one ordinary Image post in the singular main loop, and records every
+	 * mismatch before asserting, so a coupling names each state it breaks.
+	 */
+	public function test_rendered_microformats_depend_only_on_the_option() {
+		$registry = WP_Block_Patterns_Registry::get_instance();
+		$ours     = function () use ( $registry ) {
+			$names = array_column( $registry->get_all_registered(), 'name' );
+			$names = array_values(
+				array_filter(
+					$names,
+					function ( $name ) {
+						return 0 === strpos( $name, 'pfbt/' );
+					}
+				)
+			);
+			sort( $names );
+			return $names;
+		};
+
+		PFBT_Pattern_Manager::instance()->register_v2_display_patterns();
+		$patterns = $ours();
+		$this->assertNotEmpty( $patterns, 'this plugin registers editor patterns' );
+
+		$post_id = self::factory()->post->create(
+			array(
+				'post_status'  => 'publish',
+				'post_content' => '<!-- wp:image --><figure class="wp-block-image"><img src="https://example.test/fixture.png" alt=""/></figure><!-- /wp:image -->',
+			)
+		);
+		set_post_format( $post_id, 'image' );
+
+		$expected = array();
+		$failures = array();
+
+		try {
+			foreach ( array( true, false ) as $option ) {
+				foreach ( array( PFBT_Format_Policy::DAYMARK, PFBT_Format_Policy::POST_FORMATS ) as $policy ) {
+					foreach ( array( true, false ) as $available ) {
+						$state = sprintf( 'option %s, policy %s, patterns %s', $option ? 'on' : 'off', $policy, $available ? 'available' : 'unavailable' );
+
+						PFBT_Feature_Flags::set_flag( 'indieweb_integration', $option );
+						update_option( self::OPTION, $policy );
+						$this->set_patterns( $available );
+						$this->rebuild_mf2();
+
+						if ( $option !== PFBT_Feature_Flags::has_indieweb() ) {
+							$failures[] = "$state: option reads " . ( PFBT_Feature_Flags::has_indieweb() ? 'on' : 'off' );
+						}
+						if ( $policy !== get_option( self::OPTION ) ) {
+							$failures[] = "$state: policy reads " . get_option( self::OPTION );
+						}
+						if ( ( $available ? $patterns : array() ) !== $ours() ) {
+							$failures[] = "$state: patterns read " . implode( ',', $ours() );
+						}
+
+						$rendered = $this->render_mf2( $post_id );
+						$key      = $option ? 'on' : 'off';
+						if ( ! isset( $expected[ $key ] ) ) {
+							$expected[ $key ] = $rendered;
+						} elseif ( $expected[ $key ] !== $rendered ) {
+							$failures[] = "$state: rendered " . wp_json_encode( $rendered ) . ', expected ' . wp_json_encode( $expected[ $key ] );
+						}
+					}
+				}
+			}
+		} finally {
+			PFBT_Feature_Flags::reset_flag( 'indieweb_integration' );
+			$this->set_patterns( true );
+			$this->rebuild_mf2();
+		}
+
+		$this->assertSame( array(), $failures );
+		$this->assertSame(
+			array(
+				'entry'   => array( 'h-entry' ),
+				'content' => 'e-content',
+				'author'  => true,
+			),
+			$expected['on'],
+			'option on renders mf2'
+		);
+		$this->assertSame(
+			array(
+				'entry'   => array(),
+				'content' => '',
+				'author'  => false,
+			),
+			$expected['off'],
+			'option off renders no mf2'
+		);
+	}
+
+	/**
+	 * Register or unregister this plugin's editor patterns.
+	 *
+	 * @param bool $available Whether the patterns are registered.
+	 */
+	private function set_patterns( $available ) {
+		$registry = WP_Block_Patterns_Registry::get_instance();
+		foreach ( array_column( $registry->get_all_registered(), 'name' ) as $name ) {
+			if ( 0 === strpos( $name, 'pfbt/' ) ) {
+				unregister_block_pattern( $name );
+			}
+		}
+		if ( $available ) {
+			PFBT_Pattern_Manager::instance()->register_v2_display_patterns();
+		}
+	}
+
+	/**
+	 * Drop the mf2 generator's hooks and build it again, as a new request
+	 * reads the option when the plugin loads.
+	 */
+	private function rebuild_mf2() {
+		$prop = new ReflectionProperty( PFBT_Format_Mf2::class, 'instance' );
+		$prop->setAccessible( true );
+		$old = $prop->getValue();
+		if ( $old ) {
+			remove_filter( 'post_class', array( $old, 'add_mf2_post_classes' ), 10 );
+			remove_filter( 'the_content', array( $old, 'wrap_content_mf2' ), 5 );
+			remove_filter( 'the_author', array( $old, 'wrap_author_hcard' ) );
+		}
+		$prop->setValue( null, null );
+		PFBT_Format_Mf2::instance();
+	}
+
+	/**
+	 * Render a post in the singular main loop and keep only its mf2 parts.
+	 *
+	 * @param int $post_id Post ID.
+	 * @return array{entry: string[], content: string, author: bool}
+	 */
+	private function render_mf2( $post_id ) {
+		$this->go_to( get_permalink( $post_id ) );
+		$this->assertTrue( is_singular( 'post' ), 'singular post view' );
+
+		$rendered = array();
+		while ( have_posts() ) {
+			the_post();
+			$entry = array_values(
+				array_filter(
+					get_post_class(),
+					function ( $token ) {
+						return 1 === preg_match( '/^(h|p|u|dt|e)-/', $token );
+					}
+				)
+			);
+			$content  = apply_filters( 'the_content', get_the_content() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core filter.
+			$rendered = array(
+				'entry'   => $entry,
+				'content' => 1 === preg_match( '/<div class="([^"]*\be-content\b[^"]*)">/', $content, $match ) ? $match[1] : '',
+				'author'  => false !== strpos( get_the_author(), 'h-card' ),
+			);
+		}
+		wp_reset_postdata();
+
+		return $rendered;
+	}
 }

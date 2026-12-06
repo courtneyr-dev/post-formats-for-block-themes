@@ -360,6 +360,7 @@ add_action( 'pfbt_format_repaired', function( $post_id, $format ) {
 | `pfbt_kind_format_map`           | Filter Post-Kind-to-format mapping            | `$map`                                   |
 | `pfbt_auto_suggest_kind`         | Filter auto-suggested Post Kind               | `$kind`, `$post_id`                      |
 | `pfbt_auto_suggest_format`       | Filter auto-suggested format                  | `$format`, `$post_id`                    |
+| `pfbt_daymark_format_policy`     | Who sets a Daymark Mark's format: `daymark` or `post-formats` | `$policy`                  |
 
 #### Actions
 

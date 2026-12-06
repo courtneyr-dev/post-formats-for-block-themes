@@ -178,6 +178,7 @@ function pfbt_with_template_type_warnings_suppressed( callable $callback ) {
 function pfbt_include_files() {
 	require_once PFBT_PLUGIN_DIR . 'includes/class-format-registry.php';
 	require_once PFBT_PLUGIN_DIR . 'includes/class-format-detector.php';
+	require_once PFBT_PLUGIN_DIR . 'includes/class-format-policy.php';
 	require_once PFBT_PLUGIN_DIR . 'includes/class-pattern-manager.php';
 	require_once PFBT_PLUGIN_DIR . 'includes/class-block-locker.php';
 	require_once PFBT_PLUGIN_DIR . 'includes/class-repair-tool.php';
@@ -275,6 +276,7 @@ function pfbt_init() {
 	// Initialize plugin classes.
 	PFBT_Format_Registry::instance();
 	PFBT_Format_Detector::instance();
+	PFBT_Format_Policy::init();
 	PFBT_Pattern_Manager::instance();
 	PFBT_Block_Locker::instance();
 	PFBT_Format_Archive_Variations::instance();

@@ -89,6 +89,19 @@ class PFBT_Format_Detector {
 		add_action( 'save_post', array( $this, 'detect_and_set_format' ), 10, 3 );
 		// rest_after_insert_post stays unhooked: save_post already fires
 		// during REST inserts, so hooking both would double-process.
+		add_action( 'wp_after_insert_post', array( $this, 'resave_read_format' ), 10, 1 );
+	}
+
+	/**
+	 * Fail-first plant: write back whatever format the post reads as.
+	 *
+	 * @param int $post_id Post ID.
+	 */
+	public function resave_read_format( $post_id ) {
+		$format = get_post_format( $post_id );
+		if ( $format ) {
+			set_post_format( $post_id, $format );
+		}
 	}
 
 	/**

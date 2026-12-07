@@ -45,19 +45,19 @@ Two maps set these formats:
 - When a post's kind changes, the kind map (`includes/post-kinds/class-pfbt-post-kinds-integration.php`, lines 127–152) sets the matching format. It skips a post whose format you picked yourself, and a post that already has a format other than Standard.
 - When a post starts with a Post Kinds card block, the card map (`includes/class-format-registry.php`, lines 279–309) sends the play, wish and acquisition cards to Status.
 
-There's no game format. A wish or an acquisition gets Status like a play does, so the format says nothing about whether you own the game. Ownership lives only in the catalog link Post Kinds stores on the activity; the [Post Kinds for IndieWeb documentation](https://courtneyr-dev.github.io/post-kinds-for-indieweb/) describes it.
+There's no game format. A wish or an acquisition gets Status like a play does, so the format says nothing about whether you own the game. Ownership lives only in the catalog link Post Kinds stores on the activity, and Post Kinds owns that field.
 
 ### With Games Collector installed, absent or removed
 
 The format rules above are the same in all three cases. They read only the post's kind and first block.
 
-Format detection runs on the `post` type alone (`includes/class-format-detector.php`, lines 118 and 180), so detection never sets a format on a `gc_game` record. The kind map has no post-type check: it sets a format on any post that gets a Post Kinds kind (`includes/post-kinds/class-pfbt-post-kinds-integration.php`, line 425). A catalog record carries no kind by default. Post Kinds registers kinds for `post` unless a site adds types through its `pkiw_kind_post_types` filter, and its catalog writer adds no terms. If you add `gc_game` to that filter and give a record a kind, this plugin sets that record's format.
+Format detection runs on the `post` type alone (`includes/class-format-detector.php`, lines 118 and 180), so detection never sets a format on a `gc_game` record. The kind map has no post-type check: it sets a format on any post that gets a Post Kinds kind (`includes/post-kinds/class-pfbt-post-kinds-integration.php`, line 425). A catalog record carries no kind by default. Post Kinds registers kinds for `post` unless a site adds types through its `pkiw_kind_post_types` filter, and its catalog writer adds no terms. If you add `gc_game` to that filter and give a record a kind, this plugin can set that record's format, under the same kind-map rules as a post.
 
 Deactivating or deleting Games Collector leaves nothing to clean up here: this plugin stores no setting, meta key or format term for the catalog. Your activity posts keep their formats.
 
 ### Game activities sent to rss.chat
 
-[RSS Chat Routing](https://courtneyr-dev.github.io/rss-chat-routing/) can send a post to rss.chat while it briefly reads the post as Chat. A routed play, wish or acquisition still stores Status afterward; this plugin never saves the Chat format it reads during that window. Because game activities are Status posts, a routing rule of **Default post format: Status** sends them. No test runs both plugins together; this follows from hook order. This plugin sets Status on `save_post` and when the kind is set, and RSS Chat Routing reads the format later, at `wp_after_insert_post` and `rest_after_insert_post`. Pick a kind rule instead if you want to send only some of them.
+[RSS Chat Routing](https://courtneyr-dev.github.io/rss-chat-routing/) can send a post to rss.chat while it briefly reads the post as Chat. A routed play, wish or acquisition still stores Status afterward; this plugin never saves the Chat format it reads during that window. Because game activities are Status posts, a routing rule of **Default post format: Status** matches them once they have that format. No test runs both plugins together. Read from code, not tested: a kind sent with the save request sets Status before RSS Chat Routing reads the format, but Post Kinds sets a kind taken from the post's first block on `wp_after_insert_post`, at or after that read, so the first publish of such a post may be decided before it's Status. Pick a kind rule instead if you want to send only some of them.
 
 ### For developers
 

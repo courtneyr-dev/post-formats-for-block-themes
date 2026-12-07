@@ -11,6 +11,7 @@ Next release: 1.2.0. The new template default changes what format posts render, 
 
 ### Added
 
+- Docs: the Works together page covers Games Collector: which format each game activity gets, why a catalog record never gets one, rss.chat routing of game activities, and the filters that change the mapping.
 - Settings → Post Formats → Format ownership chooses who sets the format of a Daymark Mark. Post Formats (the default, and the behavior before this setting) classifies a Mark from its first block on every Daymark publish and edit, so a photo and video Mark is Image even without the kind bridge. Daymark leaves the format Daymark assigns, so the same Mark stays Standard; Post Formats then neither detects nor bridges kinds for Marks. Ordinary posts are unchanged. The `pfbt_daymark_format_policy` filter overrides the option.
 
 ### Changed

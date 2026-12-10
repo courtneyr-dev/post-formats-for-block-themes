@@ -147,11 +147,17 @@ jobs:
         env:
           V: ${{ steps.version.outputs.version }}
         run: |
-          for _ in $(seq 1 10); do
-            live=$(curl -fsS "https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&slug=$SLUG&fields=version" | jq -r '.version // empty')
-            [ "$live" = "$V" ] && { echo "WordPress.org serves $live"; exit 0; }
-            echo "WordPress.org serves ${live:-nothing} (want $V); waiting 60s"
-            sleep 60
+          zip_url="https://downloads.wordpress.org/plugin/$SLUG.$V.zip"
+          for i in $(seq 1 20); do
+            live=$(curl -fsS "https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&slug=$SLUG&fields=version" | jq -r '.version // empty' || true)
+            zip_ok=no
+            if [ "$live" = "$V" ] && curl -fsSI "$zip_url" >/dev/null 2>&1; then
+              zip_ok=yes
+              echo "WordPress.org serves $live and $zip_url returned HTTP 200"
+              exit 0
+            fi
+            echo "Attempt $i/20: WordPress.org API serves ${live:-nothing} (want $V), zip_ok=$zip_ok"
+            [ "$i" -lt 20 ] && sleep 60
           done
-          echo "::error::WordPress.org never served $V. Check https://plugins.trac.wordpress.org/browser/$SLUG/tags/$V"
+          echo "::error::WordPress.org never served $V and $zip_url within 20 min. Check https://plugins.trac.wordpress.org/browser/$SLUG/tags/$V"
           exit 1

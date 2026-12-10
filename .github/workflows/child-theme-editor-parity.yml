@@ -1,0 +1,16 @@
+name: Child theme editor parity
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    name: Child theme parity
+    uses: courtneyr-dev/courtneyr-child/.github/workflows/editor-parity.yml@b7e94df0c62fc2fa574775b60ec19bf4af209133
+    with:
+      pins: post-formats=${{ github.event.pull_request.head.sha }}
+      child_ref: b7e94df0c62fc2fa574775b60ec19bf4af209133

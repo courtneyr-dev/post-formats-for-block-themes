@@ -102,6 +102,34 @@ trait PFBT_Daymark_Mark_Fixture {
 
 		return $post_id;
 	}
+
+	/**
+	 * Ensure the Post Kinds terms the Daymark fixture uses exist.
+	 *
+	 * WordPress 7.2's WP_UnitTestCase_Base::set_up_before_class() calls
+	 * _delete_all_data(), which deletes plugin-seeded terms created during
+	 * bootstrap while leaving default_term_kind pointing at the old term ID.
+	 */
+	protected function ensure_kind_terms() {
+		$taxonomy = PKIW\Plugin::get_instance()->get_taxonomy();
+		if ( null === $taxonomy ) {
+			$this->fail( 'Post Kinds taxonomy component is not loaded.' );
+		}
+
+		if (
+			! is_array( term_exists( 'photo', 'kind' ) )
+			|| ! is_array( term_exists( 'note', 'kind' ) )
+		) {
+			$taxonomy->create_default_terms();
+		}
+
+		$note = term_exists( 'note', 'kind' );
+		if ( ! is_array( $note ) ) {
+			$this->fail( "Kind 'note' term is missing after seeding." );
+		}
+
+		update_option( 'default_term_kind', (int) $note['term_id'] );
+	}
 }
 
 /**
@@ -129,6 +157,7 @@ class Test_Daymark_Mark_Format_Policy extends WP_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
+		$this->ensure_kind_terms();
 		$GLOBALS['wp_rest_server'] = null;
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		add_action( 'wp_after_insert_post', array( $this, 'record_insert_format' ), 8 );
@@ -161,7 +190,7 @@ class Test_Daymark_Mark_Format_Policy extends WP_UnitTestCase {
 		$this->assertSame( '0.23.0', DAYMARK_VERSION );
 		$this->assertTrue( defined( 'PKIW_VERSION' ) );
 		$this->assertTrue( taxonomy_exists( 'kind' ) );
-		$this->assertNotFalse( term_exists( 'photo', 'kind' ) );
+		$this->assertIsArray( term_exists( 'photo', 'kind' ), "Kind 'photo' is missing." );
 		$this->assertArrayHasKey( '/daymark/v1/marks', rest_get_server()->get_routes() );
 	}
 
@@ -433,6 +462,7 @@ class Test_Daymark_Mark_Quick_Edit extends WP_Ajax_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
+		$this->ensure_kind_terms();
 		$GLOBALS['wp_rest_server'] = null;
 		$this->_setRole( 'administrator' );
 	}

@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Next release: 1.2.0. The new template default changes what format posts render, so this is a minor release, not 1.1.13.
+## [1.2.0] - 2026-12-10
 
 ### Added
 

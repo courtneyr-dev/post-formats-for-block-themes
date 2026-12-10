@@ -5,7 +5,7 @@ Tags: post-formats, block-theme, patterns, block-editor, chat-log
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.12
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -315,6 +315,8 @@ Detection applies once, on a post's first save, and only when you haven't chosen
 == Changelog ==
 
 = 1.2.0 =
+* Added: Daymark Mark format ownership setting and Games Collector compatibility documentation.
+* Tested with WordPress 7.2.
 * Changed: the plugin no longer adds format templates to your theme. The nine single-format-* templates, their "Default" option and their automatic assignment on save are off unless the theme returns true from `pfbt_register_format_templates`. Posts that saved a format template show the theme's single template.
 * Added: a "Side rule (plugin)" style for the Quote block: a 4px rule in the quote's text color on the inline-start side. A plain Quote keeps your theme's styling.
 

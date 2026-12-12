@@ -807,10 +807,17 @@ if ( ! function_exists( 'chatlog_render_messages' ) ) {
 			$output     .= sprintf( '<div class="%s">', $frame_class );
 		}
 
+		static $conversation_number = 0;
+		++$conversation_number;
+		$label = 1 === $conversation_number
+			? __( 'Chat conversation', 'post-formats-for-block-themes' )
+			/* translators: %d: Conversation number on the page. */
+			: sprintf( __( 'Chat conversation %d', 'post-formats-for-block-themes' ), $conversation_number );
+
 		$output .= sprintf(
 			'<div class="chatlog chatlog--%s" data-wp-interactive="post-formats/chatlog" role="region" aria-label="%s">',
 			esc_attr( $options['display_style'] ),
-			esc_attr__( 'Chat conversation', 'post-formats-for-block-themes' )
+			esc_attr( $label )
 		);
 
 		if ( $options['show_participant_list'] ) {

@@ -25,7 +25,7 @@ Choose an icon set under **Format icons** and decide who sets the format of a Da
 
 ### Format ownership
 
-Use this setting if you publish Marks with Daymark. It leaves automatic format detection for ordinary posts unchanged.
+Post Formats for Block Themes 1.2.0 adds this setting for sites that publish Marks with Daymark. It leaves automatic format detection for ordinary posts unchanged.
 
 1. In **Settings → Post Formats**, find **Format ownership**.
 2. Under **Daymark Marks**, select **Post Formats** or **Daymark**.

@@ -9,7 +9,7 @@ export default {
 		'User documentation for Post Formats for Block Themes: bring quote, status, chat, and other post formats to WordPress block themes.',
 	github: 'https://github.com/courtneyr-dev/post-formats-for-block-themes',
 	wporg: 'https://wordpress.org/plugins/post-formats-for-block-themes/',
-	version: '1.1.5',
+	version: '1.2.0',
 	requiresWP: '6.9',
 	requiresPHP: '8.2',
 	author: 'Courtney Robertson',

@@ -19,7 +19,7 @@ The Settings → Post Formats page groups the icon set choice in a `<fieldset>` 
 
 ## Frontend
 
-- The Chat Log block's stated design is "accessible, threaded formatting" for transcripts; avatars and metadata are rendered as real text and markup, not images of text.
+- You can use your screen reader’s landmark list to move between Chat Log blocks. The first transcript WordPress renders in a request is “Chat conversation.” Later transcripts get names such as “Chat conversation 2,” even when they use the same layout. The numbers follow render order, so they can change when you move a block.
 - Media integrations were chosen with playback accessibility in mind: Able Player (an accessible media player) is supported for video and audio formats when installed.
 - RTL (right-to-left) language support is included, with RTL stylesheets in the Chat Log build.
 

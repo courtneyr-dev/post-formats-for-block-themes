@@ -15,6 +15,35 @@ class Test_Chatlog_Interactivity extends WP_UnitTestCase {
 	private const TRANSCRIPT = "Alice  10:00 AM\nHello there\nBob  10:01 AM (in thread)\nReply one\nCarol  10:02 AM (in thread)\nReply two\nAlice  10:03 AM\nBack in main";
 
 	/**
+	 * Repeated conversations must have distinct names in the landmark list.
+	 */
+	public function test_conversation_regions_have_unique_names() {
+		$blocks = '';
+		foreach ( array( 'bubbles', 'irc', 'bubbles' ) as $style ) {
+			$blocks .= sprintf(
+				'<!-- wp:chatlog/conversation %s /-->',
+				wp_json_encode(
+					array(
+						'rawTranscript' => self::TRANSCRIPT,
+						'displayStyle'  => $style,
+					)
+				)
+			);
+		}
+
+		$html   = new WP_HTML_Tag_Processor( do_blocks( $blocks ) );
+		$labels = array();
+		while ( $html->next_tag( array( 'class_name' => 'chatlog' ) ) ) {
+			$this->assertSame( 'region', $html->get_attribute( 'role' ) );
+			$label = $html->get_attribute( 'aria-label' );
+			$this->assertNotEmpty( $label );
+			$labels[] = $label;
+		}
+		$this->assertCount( 3, $labels );
+		$this->assertCount( 3, array_unique( $labels ) );
+	}
+
+	/**
 	 * The block must register only its script module on the front end.
 	 */
 	public function test_block_registers_only_the_view_script_module() {

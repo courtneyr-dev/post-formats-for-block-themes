@@ -16,6 +16,7 @@ The [IndieWeb](https://indieweb.org/), [ActivityPub](https://wordpress.org/plugi
 - `pfbt_version` — installed plugin version.
 - `pfbt_activated_time` — activation timestamp.
 - `pfbt_icon_set` — chosen icon set.
+- `pfbt_daymark_format_policy` — [who sets the format of a Daymark Mark](/post-formats-for-block-themes/settings/#format-ownership). Version 1.2.0 adds this site preference. It stores `post-formats` or `daymark` and contains no post content.
 - `pfbt_use_block_templates` — the block templates opt-in.
 - `pfbt_feature_{flag}` — feature flag values, when set.
 

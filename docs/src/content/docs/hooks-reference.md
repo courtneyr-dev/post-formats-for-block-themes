@@ -26,6 +26,20 @@ Used in `class-format-registry.php`. Themes/plugins can add new format definitio
 
 ---
 
+### Daymark integration
+
+#### `pfbt_daymark_format_policy`
+
+Override the site setting for [Daymark format ownership](/post-formats-for-block-themes/settings/#format-ownership). The filter receives the saved policy string. Return `post-formats` to classify Marks by their first block or `daymark` to keep Daymark's format. An unrecognized return value falls back to `post-formats`.
+
+```php
+add_filter( 'pfbt_daymark_format_policy', static function ( $policy ) {
+    return 'daymark';
+} );
+```
+
+This changes the effective policy without changing the radio selection in Settings. Remove the filter to use the saved choice again.
+
 ### 1.2.x opt-out filters
 
 #### `pfbt_enqueue_format_styles` (1.2.3+)

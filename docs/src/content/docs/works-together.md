@@ -13,6 +13,14 @@ The screenshots on this page come from a demo site running the whole suite with 
 
 With Post Kinds for IndieWeb active, the format selection modal announces the mapping on every card — **Standard → Article**, **Aside → Note**, **Audio → Listen**, **Gallery/Image → Photo**, and so on. Choosing a format sets the matching kind, so the two taxonomies stay in step without extra clicks. The **Post Kind** panel stays available in the sidebar for kinds that have no format equivalent (check-ins, RSVPs, reads).
 
+## Daymark Marks
+
+A Mark can have the **Photo** kind and the **Standard** post format. For example, Daymark 0.23.0 assigns Standard to a Mark that starts with a photo and also contains a video. Select **Daymark** under [Format ownership](/post-formats-for-block-themes/settings/#format-ownership) to keep that format.
+
+If you also use Post Kinds, check the kind after the first save. Daymark flags the post as a Mark after WordPress creates it. Before that flag appears, Post Formats can assign the **Photo** kind to a post that starts with a photo. This can happen even when you set Daymark classification to `none` in Post Kinds. In the example above, editing the Mark in Daymark keeps **Photo**.
+
+Select **Post Formats** if you want a photo-first Mark to use your theme's **Image** presentation. This works even without Post Kinds. Your theme decides how Image posts look.
+
 ## Styled themes carry the format treatment
 
 ![Published quote-format post styled by a zine-style block theme, with the format badge in the margin and the pullquote as the post body](../../assets/screenshots/suite-frontend-quote-badge.png)

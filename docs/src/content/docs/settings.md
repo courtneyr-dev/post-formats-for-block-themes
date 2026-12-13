@@ -1,6 +1,6 @@
 ---
 title: Settings
-description: "Every admin screen the plugin adds — the icon set picker, the Post Format Repair tool, and the block templates opt-in — and what each changes."
+description: "Every admin screen the plugin adds — the icon set picker, Daymark format ownership, the Post Format Repair tool, and the block templates opt-in — and what each changes."
 ---
 
 Every admin screen the plugin adds, what each setting does, and what you can change without code.
@@ -11,7 +11,7 @@ All three screens require the administrator capability (`manage_options`).
 
 Use the [WordPress post format test cases](https://github.com/courtneyr-dev/indieweb-test-data/tree/main/cases/post-formats) to import synthetic examples on a disposable WordPress site.
 
-The plugin's options page. As of version 1.1.5 it holds one section, **Format icons**.
+Choose an icon set under **Format icons** and decide who sets the format of a Daymark Mark under **Format ownership**.
 
 ### Icon set
 
@@ -22,6 +22,20 @@ The plugin's options page. As of version 1.1.5 it holds one section, **Format ic
 - **Note:** a theme that filters icons directly (via the `pfbt_format_badge_icon` filter) continues to override this picker.
 
 ![Icon set picker on the Post Formats settings page with hand-drawn and filled silhouette options](../../assets/screenshots/admin-settings-post-formats.png)
+
+### Format ownership
+
+Post Formats for Block Themes 1.2.0 adds this setting for sites that publish Marks with Daymark. It leaves automatic format detection for ordinary posts unchanged.
+
+1. In **Settings → Post Formats**, find **Format ownership**.
+2. Under **Daymark Marks**, select **Post Formats** or **Daymark**.
+3. Select **Save changes**.
+
+With **Post Formats** (the default), the first block determines the format. For example, a Mark that starts with a photo and also contains a video gets the **Image** format. With **Daymark**, the same Mark keeps the **Standard** format that Daymark 0.23.0 assigns. Both choices keep the photo and video.
+
+Changing the setting does not rewrite existing posts. Check the format after you publish or edit a Mark in Daymark. A Daymark edit can replace a format you chose in WordPress. To restore the default for future saves, select **Post Formats** and save again.
+
+If the result differs from the saved choice, ask your developer to check the [Daymark format policy filter](/post-formats-for-block-themes/hooks-reference/#pfbt_daymark_format_policy).
 
 ## Tools → Post Format Repair
 

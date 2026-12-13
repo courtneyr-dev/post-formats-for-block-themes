@@ -133,7 +133,17 @@ Turn conversation transcripts into readable, attractive content:
 4. Paste into Chat Log block—platform detection is automatic
 5. Configure display options: style, avatars, timestamps, threads, device frame
 6. Preview the formatted conversation
-7. Publish your beautiful chat transcript
+7. Publish your transcript
+
+**Why are my chat bubbles transparent?**
+
+The Bubbles style rounds the message corners and adds padding. If your theme doesn't set a background color, the page shows through. To add color, set these CSS custom properties on `.chatlog--bubbles` in your theme's stylesheet:
+
+* `--pfbt-format-chat-row-bg-even` sets the background for all ordinary message bubbles, including those in odd rows.
+* `--pfbt-format-chat-highlight-bg` sets the background for highlighted messages.
+* `--pfbt-format-chat-fg` sets the text color for the conversation. By default, Chat Log inherits your theme's text color.
+
+Check that the text is readable against both backgrounds in light and dark modes.
 
 Threaded replies are grouped and can be collapsed. Reaction counts and reply indicators in pasted text are skipped.
 

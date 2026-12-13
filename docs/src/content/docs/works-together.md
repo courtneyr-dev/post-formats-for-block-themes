@@ -15,7 +15,9 @@ With Post Kinds for IndieWeb active, the format selection modal announces the ma
 
 ## Daymark Marks
 
-A Mark can have the **Photo** kind and the **Standard** post format. For example, Daymark 0.23.0 assigns Standard to a Mark with a photo and a video. Select **Daymark** under [Format ownership](/post-formats-for-block-themes/settings/#format-ownership) to keep that format. Post Formats then leaves the Mark's kind alone.
+A Mark can have the **Photo** kind and the **Standard** post format. For example, Daymark 0.23.0 assigns Standard to a Mark that starts with a photo and also contains a video. Select **Daymark** under [Format ownership](/post-formats-for-block-themes/settings/#format-ownership) to keep that format.
+
+If you also use Post Kinds, check the kind after the first save. Daymark flags the post as a Mark after WordPress creates it. Before that flag appears, Post Formats can assign the **Photo** kind to a post that starts with a photo. This can happen even when you set Daymark classification to `none` in Post Kinds. In the example above, editing the Mark in Daymark keeps **Photo**.
 
 Select **Post Formats** if you want a photo-first Mark to use your theme's **Image** presentation. This works even without Post Kinds. Your theme decides how Image posts look.
 

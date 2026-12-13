@@ -1,7 +1,7 @@
 name: Daymark release combination
 on:
   push:
-    branches: [test/daymark-released-formats-dec12]
+    branches: [test/daymark-classification-combination-dec12]
 permissions:
   contents: read
 jobs:

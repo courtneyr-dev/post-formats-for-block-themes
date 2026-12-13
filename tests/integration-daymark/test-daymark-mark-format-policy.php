@@ -186,6 +186,38 @@ class Test_Daymark_Mark_Format_Policy extends WP_UnitTestCase {
 	/**
 	 * All three plugins loaded from their checkouts.
 	 */
+	public function test_classification_none_with_formats() {
+		update_option( 'pkiw_daymark_marks', array( 'classification' => 'none' ) );
+		$events = array();
+		$observe = static function ( $id, $kind, $format ) use ( &$events ) {
+			$events[ $id ][] = array( $kind, $format, (bool) get_post_meta( $id, '_daymark_is_mark', true ) );
+		};
+		add_action( 'pfbt_kind_auto_suggested', $observe, 10, 3 );
+		try {
+			foreach ( array( true, false ) as $bridge ) {
+				if ( ! $bridge ) {
+					add_filter( 'pfbt_auto_suggest_kind', '__return_false' );
+				}
+				foreach ( array( 'daymark', 'post-formats' ) as $owner ) {
+					update_option( self::OPTION, $owner );
+					$id = $this->create_mark();
+					$snapshot = static function () use ( $id ) {
+						return array( get_post_format( $id ) ?: 'standard', wp_get_object_terms( $id, 'kind', array( 'fields' => 'slugs' ) ) );
+					};
+					$created = $snapshot();
+					$this->update_mark( $id, 'publish', 'Edited with classification off' );
+					$edited = $snapshot();
+					fwrite( STDERR, 'Classification probe ' . wp_json_encode( array( get_bloginfo( 'version' ), get_option( 'pkiw_daymark_marks' ), $bridge, $owner, $events[ $id ] ?? array(), $created, $edited ) ) . PHP_EOL );
+					$this->assertSame( $created, $edited );
+				}
+			}
+		} finally {
+			remove_action( 'pfbt_kind_auto_suggested', $observe, 10 );
+			remove_filter( 'pfbt_auto_suggest_kind', '__return_false' );
+			delete_option( 'pkiw_daymark_marks' );
+		}
+	}
+
 	public function test_plugins_loaded() {
 		$this->assertSame( '0.23.0', DAYMARK_VERSION );
 		$this->assertTrue( defined( 'PKIW_VERSION' ) );

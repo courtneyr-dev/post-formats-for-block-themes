@@ -317,7 +317,7 @@ class PFBT_IndieWeb_Abilities {
 				'category'            => PFBT_Abilities_Manager::CATEGORY_SLUG,
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array(),
+					'properties' => new stdClass(),
 				),
 				'output_schema'       => array(
 					'type'       => 'object',

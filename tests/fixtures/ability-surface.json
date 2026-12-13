@@ -412,7 +412,7 @@
     "post-formats/posse-targets": {
         "input_schema": {
             "type": "object",
-            "properties": []
+            "properties": {}
         },
         "output_schema": {
             "type": "object",

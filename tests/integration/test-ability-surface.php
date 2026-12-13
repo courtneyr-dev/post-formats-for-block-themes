@@ -774,6 +774,10 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 
 			$this->assertSame( 200, $response->get_status(), "GET {$name} failed." );
 			$data = $response->get_data();
+			if ( 'post-formats/posse-targets' === $name ) {
+				$this->assertSame( '{}', wp_json_encode( $data['input_schema']['properties'] ) );
+				echo "REST properties for $name = {}\n";
+			}
 			foreach ( array( 'input_schema', 'output_schema' ) as $key ) {
 				$this->assertSame(
 					wp_json_encode( $this->for_client( $entry[ $key ] ) ),

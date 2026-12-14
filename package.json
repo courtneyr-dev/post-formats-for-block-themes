@@ -53,7 +53,7 @@
     "@wordpress/block-editor": "^20.2.0",
     "@wordpress/blocks": "^16.0.0",
     "@wordpress/components": "^40.1.0",
-    "@wordpress/compose": "^8.8.0",
+    "@wordpress/compose": "^9.3.0",
     "@wordpress/data": "^10.55.0",
     "@wordpress/dom-ready": "^5.1.0",
     "@wordpress/edit-post": "^9.3.0",

@@ -1,0 +1,41 @@
+name: OpenSSF Scorecard
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/scorecard.yml']
+  schedule:
+    - cron: '23 7 * * 3'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  scorecard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: read
+      actions: read
+      issues: read
+      pull-requests: read
+      security-events: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: scorecard.json
+          results_format: json
+          publish_results: false
+      - name: Summarize repository checks
+        run: |
+          jq -e '(.checks | length) > 0' scorecard.json
+          jq -r '.checks | sort_by(.score)[] | "- \(.name) — \(if .score < 0 then "unavailable" else "\(.score)/10" end)"' scorecard.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: scorecard
+          path: scorecard.json
+          if-no-files-found: error
+          retention-days: 14

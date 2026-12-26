@@ -157,8 +157,8 @@ class PFBT_Core_Abilities {
 	 * @return array Output data.
 	 */
 	public function execute_list_formats( $args ) {
-		$include_templates = $args['include_templates'] ?? true;
-		$include_counts    = $args['include_counts'] ?? false;
+		$include_templates = rest_sanitize_boolean( $args['include_templates'] ?? true );
+		$include_counts    = rest_sanitize_boolean( $args['include_counts'] ?? false );
 
 		$formats      = PFBT_Format_Registry::get_all_formats();
 		$format_array = array();
@@ -269,7 +269,7 @@ class PFBT_Core_Abilities {
 			'first_block'   => $format['first_block'],
 		);
 
-		if ( ! empty( $args['include_content'] ) ) {
+		if ( rest_sanitize_boolean( $args['include_content'] ?? false ) ) {
 			$result['pattern_content'] = PFBT_Pattern_Manager::get_pattern( $format_slug );
 		}
 

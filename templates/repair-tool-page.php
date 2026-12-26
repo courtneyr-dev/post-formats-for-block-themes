@@ -133,10 +133,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 								</span>
 							</td>
 							<td>
-								<code><?php echo esc_html( ucfirst( $pfbt_mismatch['current_format'] ) ); ?></code>
+								<?php echo esc_html( get_post_format_string( $pfbt_mismatch['current_format'] ) ); ?>
 							</td>
 							<td>
-								<strong><code><?php echo esc_html( ucfirst( $pfbt_mismatch['suggested_format'] ) ); ?></code></strong>
+								<strong><?php echo esc_html( get_post_format_string( $pfbt_mismatch['suggested_format'] ) ); ?></strong>
 							</td>
 							<td>
 								<code><?php echo esc_html( $pfbt_mismatch['first_block'] ); ?></code>
@@ -293,7 +293,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 									</span>
 								</td>
 								<td>
-									<code><?php echo esc_html( ucfirst( $pfbt_issue['format'] ) ); ?></code>
+									<?php echo esc_html( get_post_format_string( $pfbt_issue['format'] ) ); ?>
 								</td>
 								<td>
 									<code><?php echo esc_html( $pfbt_issue['current_template'] ); ?></code>

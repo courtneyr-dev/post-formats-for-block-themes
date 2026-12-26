@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Screen reader users can distinguish repeated Chat Log regions by name in the landmark list.
 - The Chat Log block shows every line of a message. A second line under 80 characters, and a line that started with an emoji shortcode or "+1", used to disappear from the page. Published chats show the missing lines after the update, with no need to save them again.
-- The Chat Log block reads Discord's `Name — Today at 9:30 AM` and Teams' `[9:30 AM] Name`, keeps AM and PM when the time is on its own line, and keeps the speaker's name on a follow-up message.
+- The Chat Log block reads chats copied from Discord, including `Name — Today at 9:30 AM`, follow-up times such as `[9:31 AM]`, and the narrow space Discord puts before AM and PM. It also reads the `[9:30 AM] Name` layout Teams copied until August 2024.
+- The Chat Log block keeps AM and PM when the time is on its own line, and no longer shows Slack's "Last reply today at 9:45 AM" as a person.
 
 ## [1.2.0] - 2026-12-10
 

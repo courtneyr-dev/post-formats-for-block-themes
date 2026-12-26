@@ -151,7 +151,7 @@ Bob (00:00:45): I'd say it's the rise of server components in React.
 
 ### Format 8: Discord With a Dash
 
-**Pattern:** `Name — Time`, with `Today at`, `Yesterday at` or a date before the time if there is one
+**Pattern:** `Name — Time`, with `Today at`, `Yesterday at` or a date such as `01/16/2024` before the time. A second message from the same person can start with the time in brackets.
 
 ```
 sarah — Today at 9:30 AM
@@ -159,13 +159,17 @@ Hey team! Ready to kick off the new website project?
 
 mike — Today at 9:31 AM
 Absolutely! I've been reviewing the requirements doc.
+[9:32 AM]
+Let's start with the tech stack.
 ```
 
 ---
 
 ### Format 9: Teams With the Time First
 
-**Pattern:** `[Time] Name`, with the message on the next line
+**Pattern:** `[Time] Name` or `[Yesterday Time] Name`, with the message on the next line
+
+Teams stopped copying names and times with a chat in August 2024, so this format is for chats you copied before then. For a Teams meeting, download the transcript as a `.vtt` file and paste its text (Format 5).
 
 ```
 [9:30 AM] Sarah Jones
@@ -226,7 +230,7 @@ The parser checks formats in this order:
 5. Descript style (`Name (HH:MM:SS):`)
 6. Bracket timecodes (`[HH:MM:SS] Name:`)
 7. Username-then-timestamp (multi-line)
-8. Teams time first (`[HH:MM AM] Name`) and Discord dash (`Name — HH:MM AM`)
+8. Teams time first (`[HH:MM AM] Name`), then Discord dash (`Name — HH:MM AM`)
 9. Slack/Discord multi-space (`Name  HH:MM AM`)
 10. WhatsApp brackets (`[Date] Name: message`)
 

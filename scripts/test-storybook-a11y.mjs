@@ -26,18 +26,9 @@ const TYPES = {
 // so a fix forces its removal here.
 const KNOWN = [];
 
-// Violations in Storybook 10.6.6's own manager page, not in this repo's code.
+// Violations in Storybook's own manager page, not in this repo's code.
 // Each entry must still occur, so a Storybook fix forces its removal here.
-const KNOWN_IN_STORYBOOK_UI = [
-	{
-		rule: 'label-content-name-mismatch',
-		// With one sidebar root axe names the button by its class alone. With
-		// more roots it prefixes the root id and adds the attributes.
-		target: /^(#[a-z0-9-]+ > )?\.css-[a-z0-9]+(\[aria-label="Collapse"\]\[data-action="collapse-root"\])?$/,
-		html: /^<button aria-label="Collapse" data-action="collapse-root"/,
-		why: 'the sidebar section button shows its name and is labeled "Collapse"',
-	},
-];
+const KNOWN_IN_STORYBOOK_UI = [];
 
 const known = ( story, rule, target ) =>
 	KNOWN.find(
@@ -179,15 +170,22 @@ try {
 
 	// The manager page, with every story listed in the sidebar. The preview
 	// iframe is excluded: the loop above checks each story on its own.
+	// Storybook draws only the sidebar rows near the viewport, so the page is
+	// tall enough for all of them.
 	const manager = await context.newPage();
+	await manager.setViewportSize( {
+		width: 1280,
+		height: 720 + stories.length * 60,
+	} );
 	await manager.goto( `${ url }/` );
 	await manager.waitForSelector( '[data-nodetype="component"]' );
-	for ( const button of await manager
-		.locator( '[data-action="expand-all"]' )
-		.all() ) {
-		await button.click();
-	}
-	const listed = await manager.locator( '[data-nodetype="story"]' ).count();
+	await manager.keyboard.press( 'ControlOrMeta+Shift+ArrowDown' );
+	const rows = manager.locator( '[data-nodetype="story"]' );
+	await rows
+		.nth( stories.length - 1 )
+		.waitFor( { timeout: 20000 } )
+		.catch( () => {} );
+	const listed = await rows.count();
 	if ( listed !== stories.length ) {
 		failures += 1;
 		console.log(

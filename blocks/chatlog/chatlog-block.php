@@ -511,7 +511,7 @@ if ( ! function_exists( 'chatlog_parse_transcript' ) ) {
 		$discord_time = '(?:(?:Today|Yesterday) at )?((?:\d{2}/\d{2}/\d{4} )?\d{1,2}:\d{2}(?: [AP]M)?)';
 		$text         = preg_replace( '~^(.+)\R(?:(?:BOT|OP)\R)?[ \t]*— (?=' . $discord_time . '\s*$)~m', '$1 — ', $text ) ?? $text;
 
-		$lines = array_values( array_filter( array_map( 'trim', explode( "\n", $text ) ), 'strlen' ) );
+		$lines = array_values( array_filter( array_map( 'trim', explode( "\n", $text ) ), static fn( $line ) => '' !== $line ) );
 
 		// A line that holds only a time, such as "9:30 AM" or "Yesterday at 9:30 AM".
 		$time_line = '/^(?:Yesterday|Today|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)?\s*(?:at\s+)?(\d{1,2}:\d{2}\s*(?:AM|PM)?)$/i';

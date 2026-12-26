@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Settings → Post Formats shows "Settings saved." once. WordPress prints notices on every page under Settings, and the plugin printed them again.
 - Screen reader users can distinguish repeated Chat Log regions by name in the landmark list.
 
 ## [1.2.0] - 2026-12-10

@@ -39,6 +39,14 @@ class Test_Shipped_Templates extends WP_UnitTestCase {
 	);
 
 	/**
+	 * What each block in templates/v2/single-post-*.html must print.
+	 */
+	const SINGLE_V2 = array(
+		'core/template-part' => self::SINGLE['core/template-part'],
+		'core/pattern'       => '~<main [^>]*>\s*<article class="[^"]*pfbt-format-card--%s[ "].*</article>\s*</main>~s',
+	);
+
+	/**
 	 * What each block in templates/v2/archive-post-format-*.html must print.
 	 */
 	const ARCHIVE = array(
@@ -182,6 +190,25 @@ class Test_Shipped_Templates extends WP_UnitTestCase {
 			$this->check_blocks( self::SINGLE, $markup, $html, basename( $file ) );
 
 			$this->assertStringNotContainsString( 'Comment number 1', $html, 'Page 2 shows a comment from page 1.' );
+		}
+	}
+
+	/**
+	 * The opt-in single templates show the post in its format's pattern.
+	 */
+	public function test_v2_single_templates_show_the_post() {
+		foreach ( PFBT_Block_Templates::FORMATS as $format ) {
+			$name = "single-post-{$format}.html";
+			$this->go_to( get_permalink( $this->create_post( $format ) ) );
+			the_post();
+
+			$expected                 = self::SINGLE_V2;
+			$expected['core/pattern'] = sprintf( $expected['core/pattern'], $format );
+			$markup                   = file_get_contents( PFBT_PLUGIN_DIR . "templates/v2/{$name}" );
+			$html                     = do_blocks( $markup );
+			$this->assert_has_every_block( $expected, $markup, $name );
+			$this->check_blocks( $expected, $markup, $html, $name );
+			$this->assertMatchesRegularExpression( self::SINGLE['core/post-content'], $html, "{$name} doesn't show the post." );
 		}
 	}
 

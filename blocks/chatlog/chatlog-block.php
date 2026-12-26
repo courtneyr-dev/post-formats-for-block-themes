@@ -917,8 +917,11 @@ if ( ! function_exists( 'chatlog_render_messages' ) ) {
 		++$conversation_number;
 		$label = 1 === $conversation_number
 			? __( 'Chat conversation', 'post-formats-for-block-themes' )
-			/* translators: %d: Conversation number on the page. */
-			: sprintf( __( 'Chat conversation %d', 'post-formats-for-block-themes' ), $conversation_number );
+			: sprintf(
+				/* translators: %d: Conversation number on the page. */
+				__( 'Chat conversation %d', 'post-formats-for-block-themes' ),
+				$conversation_number
+			);
 
 		$output .= sprintf(
 			'<div class="chatlog chatlog--%s" data-wp-interactive="post-formats/chatlog" role="region" aria-label="%s">',

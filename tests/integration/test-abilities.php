@@ -270,6 +270,40 @@ class Test_Abilities extends WP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * A read-only ability runs over GET, where false arrives as the text "false".
+	 *
+	 * WordPress 7.2 turns it into a boolean first. Earlier versions pass the text through, and PHP
+	 * counts any text but "" and "0" as true.
+	 *
+	 * @dataProvider boolean_inputs
+	 */
+	public function test_reads_true_and_false_sent_as_text( $name, $input, $flag, $key ) {
+		wp_set_current_user( $this->user( 'contributor' ) );
+		$this->ability( $name ); // The plugin loads the class when abilities register.
+		$callback =array( PFBT_Core_Abilities::instance(), 'execute_' . str_replace( '-', '_', substr( $name, strlen( self::PREFIX ) ) ) );
+
+		foreach ( array( 'true' => true, 'false' => false ) as $text => $expected ) {
+			$request = new WP_REST_Request( 'GET', "/wp-abilities/v1/abilities/$name/run" );
+			$request->set_query_params( array( 'input' => array( $flag => $text ) + $input ) );
+			$response = rest_do_request( $request );
+			$this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+
+			foreach ( array( 'REST' => $response->get_data(), 'PHP' => $callback( array( $flag => $text ) + $input ) ) as $caller => $data ) {
+				$item = $data['formats'][0] ?? $data;
+				$this->assertSame( $expected, array_key_exists( $key, $item ), "$caller read $flag=$text the wrong way." );
+			}
+		}
+	}
+
+	public static function boolean_inputs() {
+		return array(
+			'include_templates' => array( 'post-formats/list-formats', array(), 'include_templates', 'template' ),
+			'include_counts'    => array( 'post-formats/list-formats', array(), 'include_counts', 'post_count' ),
+			'include_content'   => array( 'post-formats/get-format-template', array( 'format' => 'quote' ), 'include_content', 'pattern_content' ),
+		);
+	}
+
 	private function ability( $name ) {
 		$this->assertTrue( wp_has_ability( $name ), "$name is not registered." );
 		return wp_get_ability( $name );

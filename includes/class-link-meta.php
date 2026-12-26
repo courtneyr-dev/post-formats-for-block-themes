@@ -136,8 +136,7 @@ class PFBT_Link_Meta {
 			$blocks  = parse_blocks( $content );
 			foreach ( $blocks as $block ) {
 				if ( 'bookmark-card/bookmark-card' === ( $block['blockName'] ?? '' ) ) {
-					$attrs = $block['attrs'] ?? array();
-					$url   = $attrs['url'] ?? '';
+					$url = $block['attrs']['url'] ?? '';
 					if ( $url ) {
 						return esc_url( $url );
 					}

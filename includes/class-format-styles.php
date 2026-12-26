@@ -161,7 +161,7 @@ class PFBT_Format_Styles {
 		$raw_format_value = $current_format;
 
 		// Normalize - WordPress stores standard as false/empty
-		$current_format = empty( $current_format ) || false === $current_format ? 'standard' : $current_format;
+		$current_format = empty( $current_format ) ? 'standard' : $current_format;
 
 		self::debug_log( 'PFBT REST: get_post_format() returned: ' . wp_json_encode( $raw_format_value ) );
 		self::debug_log( "PFBT REST: Normalized format: {$current_format}" );
@@ -352,9 +352,9 @@ class PFBT_Format_Styles {
 
 		// Only for posts with format templates
 		if ( strpos( $template, 'single-format-' ) === 0 ) {
-			$format      = str_replace( 'single-format-', '', $template );
-			$format_name = ucfirst( $format );
-			return sprintf( '%s Format', $format_name );
+			$format = str_replace( 'single-format-', '', $template );
+			/* translators: %s: Post format name, such as Quote. */
+			return sprintf( __( '%s Format', 'post-formats-for-block-themes' ), get_post_format_string( $format ) );
 		}
 
 		return $title;
@@ -691,7 +691,7 @@ class PFBT_Format_Styles {
 					$single_found = true;
 					self::debug_log( "PFBT: Found 'single' template in results" );
 					// Ensure it's assigned to post type
-					if ( ! isset( $template->post_types ) || ! is_array( $template->post_types ) ) {
+					if ( ! isset( $template->post_types ) ) {
 						$template->post_types = array();
 					}
 					if ( ! in_array( 'post', $template->post_types, true ) ) {
@@ -741,7 +741,7 @@ class PFBT_Format_Styles {
 				}
 			}
 		} else {
-			self::debug_log( 'PFBT: Skipped single-template injection — query does not target it (slug__in=' . wp_json_encode( $query['slug__in'] ?? null ) . ', post_type=' . ( $query['post_type'] ?? 'n/a' ) . ')' );
+			self::debug_log( 'PFBT: Skipped single-template injection — query does not target it (slug__in=' . wp_json_encode( $query['slug__in'] ) . ', post_type=' . ( $query['post_type'] ?? 'n/a' ) . ')' );
 		}
 
 		$requested_slugs = isset( $query['slug__in'] ) && is_array( $query['slug__in'] ) ? $query['slug__in'] : array();
@@ -915,7 +915,7 @@ class PFBT_Format_Styles {
 		$template->slug           = $slug;
 		$template->source         = 'plugin';
 		$template->type           = $template_type;
-		$template->title          = ucfirst( str_replace( array( 'single-format-', '-' ), array( '', ' ' ), $slug ) ) . ' Format';
+		$template->title          = self::fix_template_display_name( $slug, $slug );
 		$template->status         = 'publish';
 		$template->has_theme_file = false;
 		$template->is_custom      = true;

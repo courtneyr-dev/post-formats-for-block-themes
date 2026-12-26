@@ -35,6 +35,7 @@
     "phpunit:pkiw": "phpunit -c phpunit-pkiw.xml.dist",
     "phpunit:daymark": "phpunit -c phpunit-daymark.xml.dist",
     "i18n": "wp i18n make-pot . languages/post-formats-for-block-themes.pot --exclude=node_modules,vendor,tests",
+    "i18n:check": "bin/check-i18n.sh",
     "build": [
       "@test",
       "@i18n"

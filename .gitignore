@@ -65,7 +65,9 @@ test-dist/
 /coverage-report
 /tests/visual/*.spec.js-snapshots
 
-# Translation source files (keep .pot, exclude .po locally)
+# Translation files. The release workflow builds the .pot, and WordPress.org builds
+# its own from the code, so a committed copy would only go out of date.
+languages/*.pot
 languages/*.po
 languages/*.mo
 

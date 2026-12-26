@@ -256,12 +256,12 @@ class PFBT_Block_Templates {
 				sprintf(
 				/* translators: %s: format name */
 					__( 'Single Post — %s', 'post-formats-for-block-themes' ),
-					ucfirst( $format )
+					get_post_format_string( $format )
 				),
 				sprintf(
 				/* translators: %s: format name */
 					__( 'Single-post template for the %s post format.', 'post-formats-for-block-themes' ),
-					ucfirst( $format )
+					get_post_format_string( $format )
 				)
 			);
 
@@ -270,12 +270,12 @@ class PFBT_Block_Templates {
 				sprintf(
 				/* translators: %s: format name */
 					__( 'Archive — %s', 'post-formats-for-block-themes' ),
-					ucfirst( $format )
+					get_post_format_string( $format )
 				),
 				sprintf(
 				/* translators: %s: format name */
 					__( 'Archive template for the %s post format taxonomy.', 'post-formats-for-block-themes' ),
-					ucfirst( $format )
+					get_post_format_string( $format )
 				)
 			);
 		}

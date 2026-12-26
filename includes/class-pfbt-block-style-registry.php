@@ -314,9 +314,9 @@ class PFBT_Block_Style_Registry {
 	 *
 	 * @since 2.1.0
 	 *
-	 * @param array<int|string, array<string, mixed>> $definitions Raw definitions.
-	 * @param string                                  $block_kind  Either 'image' or 'gallery'.
-	 *                                                             Used for the default style handle.
+	 * @param array<int|string, mixed> $definitions Raw definitions, which a filter may have changed.
+	 * @param string                   $block_kind  Either 'image' or 'gallery'.
+	 *                                              Used for the default style handle.
 	 * @return array<string, array<string, mixed>> Normalized, slug-keyed.
 	 */
 	private function normalize( $definitions, $block_kind ) {

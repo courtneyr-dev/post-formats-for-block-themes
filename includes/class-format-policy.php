@@ -243,7 +243,7 @@ class PFBT_Format_Policy {
 	 * @param WP_REST_Request $request Request.
 	 */
 	public static function record_explicit_rest_format( $post, $request ) {
-		if ( ! $post instanceof WP_Post || 'post' !== $post->post_type || ! $request->has_param( 'format' ) ) {
+		if ( 'post' !== $post->post_type || ! $request->has_param( 'format' ) ) {
 			return;
 		}
 

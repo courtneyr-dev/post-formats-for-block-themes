@@ -252,9 +252,11 @@ No, this plugin requires block themes with Full Site Editing. Classic themes use
 
 Yes! Use **Post Format Repair Tool** (Tools → Post Format Repair) to scan existing posts and automatically detect appropriate formats based on content. Tool analyzes first block and suggests matching format. Review before applying repairs. Tool saves a revision and changes the format assignment, not the post content.
 
-= What happens if I deactivate the plugin? =
+= What happens if I deactivate or delete the plugin? =
 
 Content remains safe: format assignments stay in database, pattern blocks remain as standard blocks, Chat Log blocks show as "unsupported block" (content preserved), no data lost. If you reactivate, all functionality returns immediately.
+
+Deleting the plugin also removes its settings and its record of detected and repaired formats. It keeps your posts, their formats and templates, the links you typed for Link posts, and the synced patterns.
 
 = Can I customize the format patterns? =
 

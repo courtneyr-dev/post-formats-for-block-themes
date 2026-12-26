@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Every ability declares `open_world`, so a client knows whether it can contact another site. It's true for `mf2-markup` and `mf2-validate`, which render the post and can fetch embed data, and false for the other 17.
+- Deleting the plugin removes its options, transients and working notes from every site in a network. It keeps post formats, templates, typed links, synced patterns, and the post meta that stops a reinstalled plugin from changing a format or template someone chose. Before this, `pfbt_activated_time` and other settings stayed in the database.
 
 ### Changed
 

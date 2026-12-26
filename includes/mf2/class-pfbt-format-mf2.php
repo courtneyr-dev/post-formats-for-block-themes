@@ -184,7 +184,7 @@ class PFBT_Format_Mf2 {
 	 * @return array Mf2 class configuration.
 	 */
 	public function get_format_mf2( $format ) {
-		if ( empty( $format ) || false === $format ) {
+		if ( empty( $format ) ) {
 			$format = 'standard';
 		}
 
@@ -285,7 +285,7 @@ class PFBT_Format_Mf2 {
 			return $author;
 		}
 
-		$author_url = get_author_posts_url( get_the_author_meta( 'ID' ) );
+		$author_url = get_author_posts_url( (int) get_the_author_meta( 'ID' ) );
 
 		return sprintf(
 			'<a class="p-author h-card" href="%s">%s</a>',
@@ -334,8 +334,8 @@ class PFBT_Format_Mf2 {
 					array(
 						'type'       => array( 'h-card' ),
 						'properties' => array(
-							'name' => array( get_the_author_meta( 'display_name', $post->post_author ) ),
-							'url'  => array( get_author_posts_url( $post->post_author ) ),
+							'name' => array( get_the_author_meta( 'display_name', (int) $post->post_author ) ),
+							'url'  => array( get_author_posts_url( (int) $post->post_author ) ),
 						),
 					),
 				),

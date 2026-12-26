@@ -285,7 +285,7 @@ class PFBT_Post_Kinds_Integration {
 	 * @return string|null Suggested kind slug or null.
 	 */
 	public function get_kind_for_format( $format ) {
-		if ( empty( $format ) || false === $format ) {
+		if ( empty( $format ) ) {
 			$format = 'standard';
 		}
 

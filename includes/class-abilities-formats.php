@@ -214,7 +214,7 @@ class PFBT_Abilities_Formats {
 
 		$first_block = $blocks[0];
 		$block_name  = $first_block['blockName'];
-		$block_attrs = $first_block['attrs'] ?? array();
+		$block_attrs = $first_block['attrs'];
 
 		$detected = PFBT_Format_Registry::get_format_by_block( $block_name, $block_attrs, $first_block['innerBlocks'] );
 
@@ -502,7 +502,7 @@ class PFBT_Abilities_Formats {
 			$first_block = $blocks[0];
 			$suggested   = PFBT_Format_Registry::get_format_by_block(
 				$first_block['blockName'],
-				$first_block['attrs'] ?? array(),
+				$first_block['attrs'],
 				$first_block['innerBlocks']
 			);
 

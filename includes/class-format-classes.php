@@ -183,13 +183,10 @@ class PFBT_Format_Classes {
 		 * @param string   $format  Post format slug.
 		 * @param int      $post_id Post ID.
 		 */
-		$classes = apply_filters( 'pfbt_format_card_classes', $classes, $format, $post_id );
+		$classes = (array) apply_filters( 'pfbt_format_card_classes', $classes, $format, $post_id );
 
-		// Defensively normalize: filter authors might return non-arrays
-		// or non-strings; coerce to clean array of strings.
-		if ( ! is_array( $classes ) ) {
-			return array();
-		}
+		// Filter authors might return one class or non-strings. The cast
+		// above and strval() below turn those into an array of strings.
 
 		return array_values(
 			array_filter(

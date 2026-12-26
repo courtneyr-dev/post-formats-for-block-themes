@@ -708,7 +708,7 @@ class PFBT_Core_Abilities {
 
 		$first_block = $blocks[0];
 		$block_name  = $first_block['blockName'];
-		$block_attrs = $first_block['attrs'] ?? array();
+		$block_attrs = $first_block['attrs'];
 
 		// Detect format from first block.
 		$detected_format = PFBT_Format_Registry::get_format_by_block( $block_name, $block_attrs, $first_block['innerBlocks'] );

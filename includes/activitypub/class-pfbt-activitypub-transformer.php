@@ -152,7 +152,7 @@ class PFBT_ActivityPub_Transformer {
 	 * @return string ActivityPub object type.
 	 */
 	public function get_type_for_format( $format ) {
-		if ( empty( $format ) || false === $format ) {
+		if ( empty( $format ) ) {
 			$format = 'standard';
 		}
 

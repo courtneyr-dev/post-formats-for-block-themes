@@ -39,14 +39,6 @@ class PFBT_Pattern_Manager {
 	private static $instance = null;
 
 	/**
-	 * Registered patterns
-	 *
-	 * @since 1.0.0
-	 * @var array
-	 */
-	private $patterns = array();
-
-	/**
 	 * Get singleton instance
 	 *
 	 * @since 1.0.0
@@ -227,55 +219,6 @@ class PFBT_Pattern_Manager {
 	}
 
 	/**
-	 * Register a single pattern
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param string $slug   Format slug.
-	 * @param array  $format Format definition.
-	 */
-	private function register_pattern( $slug, $format ) {
-		$pattern_file = PFBT_PLUGIN_DIR . 'patterns/' . $slug . '.php';
-
-		// Check if pattern file exists.
-		if ( ! file_exists( $pattern_file ) ) {
-			return;
-		}
-
-		// Load pattern content.
-		$pattern_content = $this->load_pattern_file( $pattern_file );
-
-		if ( empty( $pattern_content ) ) {
-			return;
-		}
-
-		// Register the pattern.
-		register_block_pattern(
-			'pfpu/' . $slug,
-			array(
-				'title'       => sprintf(
-					/* translators: %s: Format name */
-					__( 'PFBT %s Post Format', 'post-formats-for-block-themes' ),
-					$format['name']
-				),
-				'description' => $format['description'],
-				'content'     => $pattern_content,
-				'categories'  => array( 'pfbt-post-formats' ),
-				'postTypes'   => array( 'post' ),
-				'postFormats' => array( $slug ),
-				'keywords'    => array(
-					$slug,
-					'post-format',
-					$format['name'],
-					'pfbt',
-				),
-			)
-		);
-
-		$this->patterns[ $slug ] = $pattern_content;
-	}
-
-	/**
 	 * Create or update synced reusable block for pattern
 	 *
 	 * Creates a wp_block post type (reusable block) for the pattern.
@@ -349,13 +292,13 @@ class PFBT_Pattern_Manager {
 			$block_id   = wp_insert_post( $block_data );
 
 			// Add metadata to identify this as a post format pattern.
-			if ( $block_id && ! is_wp_error( $block_id ) ) {
+			if ( $block_id ) {
 				update_post_meta( $block_id, '_pfpu_post_format', $slug );
 			}
 		}
 
 		// Assign to Post formats category (only for new blocks or if category missing).
-		if ( $block_id && ! is_wp_error( $block_id ) ) {
+		if ( $block_id ) {
 			// PERFORMANCE: Check if block already has the correct category.
 			$existing_terms = wp_get_object_terms( $block_id, 'wp_pattern_category', array( 'fields' => 'slugs' ) );
 			$has_category   = ! is_wp_error( $existing_terms ) && in_array( 'post-formats', $existing_terms, true );
@@ -373,7 +316,7 @@ class PFBT_Pattern_Manager {
 				}
 
 				// Assign the category to the block.
-				if ( $category_term && ! is_wp_error( $category_term ) ) {
+				if ( ! is_wp_error( $category_term ) ) {
 					$term_id = is_array( $category_term ) ? $category_term['term_id'] : $category_term->term_id;
 					wp_set_object_terms( $block_id, $term_id, 'wp_pattern_category' );
 				}
@@ -410,11 +353,6 @@ class PFBT_Pattern_Manager {
 	public static function get_pattern( $slug ) {
 		$instance = self::instance();
 
-		if ( isset( $instance->patterns[ $slug ] ) ) {
-			return $instance->patterns[ $slug ];
-		}
-
-		// Try to load it if not already loaded.
 		$pattern_file = PFBT_PLUGIN_DIR . 'patterns/' . $slug . '.php';
 
 		if ( file_exists( $pattern_file ) ) {
@@ -530,7 +468,7 @@ class PFBT_Pattern_Manager {
 
 		// Delete old taxonomy term if it exists.
 		$old_term = get_term_by( 'slug', 'pfbt-post-formats', 'wp_pattern_category' );
-		if ( $old_term && ! is_wp_error( $old_term ) ) {
+		if ( $old_term ) {
 			wp_delete_term( $old_term->term_id, 'wp_pattern_category' );
 		}
 

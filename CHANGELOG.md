@@ -9,10 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Every ability declares `open_world`, so a client knows whether it can contact another site. It's true for `mf2-markup` and `mf2-validate`, which render the post and can fetch embed data, and false for the other 17.
 - Deleting the plugin removes its options, transients and working notes from every site in a network. It keeps post formats, templates, typed links, synced patterns, and the post meta that stops a reinstalled plugin from changing a format or template someone chose. Before this, `pfbt_activated_time` and other settings stayed in the database.
+
+### Changed
+
+- Abilities that change nothing now say so with a `readonly` annotation, so MCP clients can run them without asking first. WordPress runs a read-only ability over GET, so a REST client that sent POST to one of these gets a 405: `list-formats`, `get-format-template`, `validate-format`, `get-post-format`, `score-format`, `mf2-markup`, `mf2-validate`, `posse-prepare`, `posse-targets` and `webmention-context`.
 
 ### Fixed
 
+- An ability run on a post you can't read or edit is now refused by its permission check, before it runs. `set-post-format`, `switch-format`, `detect-format`, `mf2-validate`, `posse-prepare`, `get-post-format` and `mf2-markup` used to pass that check and refuse later, with an error code of their own. PHP callers now get `ability_invalid_permissions` and REST clients get `rest_ability_cannot_execute` with a 403.
+- The `posse-targets` and `get-format-stats` input schemas no longer have an empty `properties` list, which strict MCP clients reject.
 - Screen reader users can distinguish repeated Chat Log regions by name in the landmark list.
 
 ## [1.2.0] - 2026-12-10

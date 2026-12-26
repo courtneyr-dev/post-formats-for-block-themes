@@ -124,11 +124,13 @@ class PFBT_IndieWeb_Abilities {
 					),
 				),
 				'execute_callback'    => array( $this, 'execute_mf2_markup' ),
-				'permission_callback' => function () {
-					return current_user_can( 'read' );
+				'permission_callback' => function ( $input = null ) {
+					return current_user_can( 'read' ) && pfbt_ability_can_use_post( $input, 'read_post' );
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
+					// Rendering the post can fetch oEmbed data for a URL in its content.
+					'annotations'  => array( 'open_world' => true ) + PFBT_Abilities_Manager::READ_ANNOTATIONS,
 				),
 			)
 		);
@@ -190,11 +192,13 @@ class PFBT_IndieWeb_Abilities {
 					),
 				),
 				'execute_callback'    => array( $this, 'execute_mf2_validate' ),
-				'permission_callback' => function () {
-					return current_user_can( 'edit_posts' );
+				'permission_callback' => function ( $input = null ) {
+					return current_user_can( 'edit_posts' ) && pfbt_ability_can_use_post( $input, 'edit_post' );
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
+					// Rendering the post can fetch oEmbed data for a URL in its content.
+					'annotations'  => array( 'open_world' => true ) + PFBT_Abilities_Manager::READ_ANNOTATIONS,
 				),
 			)
 		);
@@ -266,11 +270,12 @@ class PFBT_IndieWeb_Abilities {
 					),
 				),
 				'execute_callback'    => array( $this, 'execute_posse_prepare' ),
-				'permission_callback' => function () {
-					return current_user_can( 'edit_posts' );
+				'permission_callback' => function ( $input = null ) {
+					return current_user_can( 'edit_posts' ) && pfbt_ability_can_use_post( $input, 'edit_post' );
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
+					'annotations'  => PFBT_Abilities_Manager::READ_ANNOTATIONS,
 				),
 			)
 		);
@@ -316,8 +321,8 @@ class PFBT_IndieWeb_Abilities {
 				'description'         => __( 'Get available POSSE syndication targets and their configurations.', 'post-formats-for-block-themes' ),
 				'category'            => PFBT_Abilities_Manager::CATEGORY_SLUG,
 				'input_schema'        => array(
-					'type'       => 'object',
-					'properties' => array(),
+					'type'    => 'object',
+					'default' => array(),
 				),
 				'output_schema'       => array(
 					'type'       => 'object',
@@ -342,6 +347,7 @@ class PFBT_IndieWeb_Abilities {
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
+					'annotations'  => PFBT_Abilities_Manager::READ_ANNOTATIONS,
 				),
 			)
 		);
@@ -400,6 +406,7 @@ class PFBT_IndieWeb_Abilities {
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
+					'annotations'  => PFBT_Abilities_Manager::READ_ANNOTATIONS,
 				),
 			)
 		);

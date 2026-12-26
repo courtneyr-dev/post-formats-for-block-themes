@@ -51,9 +51,9 @@
     "@storybook/react-vite": "10.6.6",
     "@wordpress/a11y": "^5.4.1",
     "@wordpress/block-editor": "^20.3.1",
-    "@wordpress/blocks": "^16.0.0",
-    "@wordpress/components": "^40.1.0",
-    "@wordpress/compose": "^8.8.0",
+    "@wordpress/blocks": "^17.4.1",
+    "@wordpress/components": "^45.2.1",
+    "@wordpress/compose": "^9.4.1",
     "@wordpress/data": "^10.55.0",
     "@wordpress/dom-ready": "^5.1.0",
     "@wordpress/edit-post": "^9.4.1",
@@ -84,13 +84,16 @@
     "micromark-extension-math": {
       "katex": "0.18.9"
     },
-    "minimatch@>=7.0.0 <11.0.1": "11.0.5",
+    "minimatch@>=7.0.0": "11.0.21",
     "@joshwooding/vite-plugin-react-docgen-typescript": {
       "glob": "14.0.6"
     },
     "markdownlint-cli": {
       "js-yaml": "^5.4.1",
       "smol-toml": "^1.9.0"
-    }
+    },
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
+    "domutils": "4.1.2"
   }
 }

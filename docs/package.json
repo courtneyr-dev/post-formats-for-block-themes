@@ -12,8 +12,8 @@
     "check:a11y": "node scripts/a11y-check.mjs"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.43.3",
-    "astro": "^7.5.2",
+    "@astrojs/starlight": "^0.43.4",
+    "astro": "^7.5.3",
     "sharp": "^0.35.6"
   },
   "devDependencies": {
@@ -26,6 +26,10 @@
     "micromark-extension-math": {
       "katex": "0.18.9"
     },
-    "minimatch@>=7.0.0 <11.0.1": "11.0.5"
+    "minimatch": "11.0.21",
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
+    "domutils": "4.1.2",
+    "glob": "14.0.9"
   }
 }

@@ -143,6 +143,7 @@ class PFBT_Abilities_Formats {
 						'readonly'    => true,
 						'destructive' => false,
 						'idempotent'  => true,
+						'open_world'  => false,
 					),
 					'mcp'          => array(
 						'public' => true,
@@ -271,6 +272,7 @@ class PFBT_Abilities_Formats {
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
+					'annotations'  => array( 'open_world' => false ),
 					'mcp'          => array(
 						'public' => false,
 						'type'   => 'tool',
@@ -416,6 +418,7 @@ class PFBT_Abilities_Formats {
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
+					'annotations'  => array( 'open_world' => false ),
 					'mcp'          => array(
 						'public' => false,
 						'type'   => 'tool',
@@ -590,6 +593,7 @@ class PFBT_Abilities_Formats {
 						'readonly'    => true,
 						'destructive' => false,
 						'idempotent'  => true,
+						'open_world'  => false,
 					),
 					'mcp'          => array(
 						'public' => true,

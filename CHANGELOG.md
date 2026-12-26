@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Every ability declares `open_world`, so a client knows whether it can contact another site. It's true for `mf2-markup` and `mf2-validate`, which render the post and can fetch embed data, and false for the other 17.
+
 ### Changed
 
 - Abilities that change nothing now say so with a `readonly` annotation, so MCP clients can run them without asking first. WordPress runs a read-only ability over GET, so a REST client that sent POST to one of these gets a 405: `list-formats`, `get-format-template`, `validate-format`, `get-post-format`, `score-format`, `mf2-markup`, `mf2-validate`, `posse-prepare`, `posse-targets` and `webmention-context`.

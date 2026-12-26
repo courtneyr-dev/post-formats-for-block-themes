@@ -1,0 +1,87 @@
+name: Dependabot auto-merge
+
+# Merges a Dependabot pull request once every check on it passes, but only when everything in it is
+# a development-only patch or minor update. Anything else waits for a person.
+#
+# It waits for the checks itself instead of using GitHub's auto-merge. Auto-merge looks only at
+# required checks, and merges at once in a repository that has none.
+
+on: pull_request
+
+permissions: {}
+
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  merge:
+    name: Merge a safe Dependabot update
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+      statuses: read
+      actions: read
+    steps:
+      - name: Read what Dependabot changed
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      - name: Decide whether it is safe to merge
+        id: decide
+        env:
+          UPDATES: ${{ steps.metadata.outputs.updated-dependencies-json }}
+          COMMITS: ${{ github.event.pull_request.commits }}
+        run: |
+          # The action above checks the first commit only, so a second one is not Dependabot's word.
+          if [ "$COMMITS" != 1 ]; then
+            echo "::notice::Left for a person: the pull request has $COMMITS commits, not 1."
+          elif jq -e 'length > 0 and all(.[]; .dependencyType == "direct:development" and (.updateType == "version-update:semver-patch" or .updateType == "version-update:semver-minor"))' <<< "$UPDATES" > /dev/null; then
+            echo "safe=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Left for a person: not every update is a development-only patch or minor."
+          fi
+
+      - name: Wait for every check, then merge
+        if: steps.decide.outputs.safe == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          SELF: ${{ github.workflow }}
+          POLL: 60
+          EXPECTED: |
+            Lint (PHPCS + PHPStan)
+            Security Audit
+            E2E Tests
+            PHPUnit (PHP 8.2 / WP 6.9)
+            PHPUnit (PHP 8.2 / WP 7.0)
+            PHPUnit (PHP 8.2 / WP latest)
+            PHPUnit (PHP 8.3 / WP 6.9)
+            PHPUnit (PHP 8.3 / WP 7.0)
+            PHPUnit (PHP 8.3 / WP latest)
+            PHPUnit (PHP 8.4 / WP 6.9)
+            PHPUnit (PHP 8.4 / WP 7.0)
+            PHPUnit (PHP 8.4 / WP latest)
+        run: |
+          for _ in $(seq 1 90); do
+            sleep "$POLL"
+            # Exit code 8 means some checks are pending. An answer that isn't a list is a failed request.
+            all="$(gh pr checks "$PR" --json name,workflow,bucket || true)"
+            jq -e 'type == "array"' <<< "$all" > /dev/null 2>&1 || continue
+            checks="$(jq -c --arg self "$SELF" 'map(select(.workflow != $self))' <<< "$all")"
+            if jq -e 'any(.[]; .bucket == "fail" or .bucket == "cancel")' <<< "$checks" > /dev/null; then
+              echo "::notice::Left for a person: a check failed."; exit 0
+            fi
+            missing="$(jq -r --arg want "$EXPECTED" '[.[] | select(.bucket == "pass") | .name] as $ok | $want | split("\n") | map(select(. != "")) | map(select(. as $n | $ok | index($n) | not)) | join(", ")' <<< "$checks")"
+            if [ -z "$missing" ] && jq -e 'all(.[]; .bucket != "pending")' <<< "$checks" > /dev/null; then
+              gh pr merge "$PR" --squash --match-head-commit "$HEAD"
+              echo "::notice::Merged after $(jq length <<< "$checks") checks."; exit 0
+            fi
+          done
+          echo "::error::Gave up waiting. Not passed yet: ${missing:-the checks could not be read}"; exit 1

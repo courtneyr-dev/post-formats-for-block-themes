@@ -37,6 +37,7 @@ class Test_Translatable_Text extends WP_UnitTestCase {
 		unregister_setting( 'pfbt_settings', PFBT_Icon_Set::OPTION_KEY );
 		unregister_setting( 'pfbt_settings', PFBT_Format_Policy::OPTION );
 		remove_all_filters( 'pfbt_register_format_templates' );
+		remove_all_filters( 'pfbt_use_block_templates' );
 
 		parent::tear_down();
 	}
@@ -166,6 +167,40 @@ class Test_Translatable_Text extends WP_UnitTestCase {
 				}
 			}
 		);
+	}
+
+	/**
+	 * Template names use WordPress's own translated name for the format.
+	 *
+	 * The test above can't tell: an English "Quote" inside a translated
+	 * sentence has marks around it too.
+	 */
+	public function test_template_names_translate_the_format() {
+		add_filter( 'pfbt_register_format_templates', '__return_true' );
+		add_filter( 'pfbt_use_block_templates', '__return_true' );
+		$types    = pfbt_register_template_types_early( array() );
+		$registry = WP_Block_Templates_Registry::get_instance();
+		PFBT_Block_Templates::instance()->register_templates();
+
+		$text = array();
+		foreach ( PFBT_Block_Templates::FORMATS as $format ) {
+			$legacy = PFBT_Format_Styles::get_block_file_template( null, "post-formats-for-block-themes//single-format-{$format}", 'wp_template' );
+
+			$text[ $format ] = array( $types[ "single-format-{$format}" ]['title'], $types[ "single-format-{$format}" ]['description'], $legacy->title );
+			foreach ( array( "single-post-{$format}", "archive-post-format-{$format}" ) as $slug ) {
+				$name     = PFBT_Block_Templates::TEMPLATE_NAMESPACE . '//' . $slug;
+				$template = $registry->get_registered( $name );
+				$registry->unregister( $name );
+				array_push( $text[ $format ], $template->title, $template->description );
+			}
+		}
+
+		foreach ( $text as $format => $lines ) {
+			$this->assertCount( 7, $lines );
+			foreach ( $lines as $line ) {
+				$this->assertStringContainsString( $this->mark( ucfirst( $format ) ), $line, 'Use get_post_format_string() for the name of the format.' );
+			}
+		}
 	}
 
 	/**

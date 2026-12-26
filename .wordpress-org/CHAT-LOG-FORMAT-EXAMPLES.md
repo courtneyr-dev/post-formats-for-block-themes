@@ -1,6 +1,6 @@
 # Chat Log Format Examples - Parser-Compatible
 
-These examples are tested against the actual Chat Log parser and will work correctly.
+`tests/integration/test-chatlog-parser.php` runs these examples through the Chat Log parser and checks that no words are lost.
 
 ## Understanding the Parser
 
@@ -149,6 +149,40 @@ Bob (00:00:45): I'd say it's the rise of server components in React.
 
 ---
 
+### Format 8: Discord With a Dash
+
+**Pattern:** `Name — Time`, with `Today at`, `Yesterday at` or a date such as `01/16/2024` before the time. A second message from the same person can start with the time in brackets. A 24-hour time, such as `sarah — 21:30`, counts only when the first message in the paste has one, so `Lunch — 12:30` inside a Slack message stays text.
+
+```
+sarah — Today at 9:30 AM
+Hey team! Ready to kick off the new website project?
+
+mike — Today at 9:31 AM
+Absolutely! I've been reviewing the requirements doc.
+[9:32 AM]
+Let's start with the tech stack.
+```
+
+---
+
+### Format 9: Teams With the Time First
+
+**Pattern:** `[Time] Name` or `[Yesterday Time] Name`, with the message on the next line
+
+Teams stopped copying names and times with a chat in August 2024, so this format is for chats you copied before then. For a Teams meeting, download the transcript as a `.vtt` file and paste its text (Format 5).
+
+The first message in the paste has to use this layout, so `[10:00 AM] Kickoff` inside a Slack message stays text.
+
+```
+[9:30 AM] Sarah Jones
+Hey team! Ready to kick off the new website project?
+
+[9:31 AM] Mike Chen
+Absolutely! I've been reviewing the requirements doc.
+```
+
+---
+
 ## Common Issues and Solutions
 
 ### Issue: "Could not parse transcript"
@@ -166,10 +200,6 @@ Bob (00:00:45): I'd say it's the rise of server components in React.
 **Cause:** Parser auto-detection picks up the first matching pattern
 
 **Solution:** Manually select the source platform in the block settings instead of using "Auto"
-
-### Issue: Multi-line messages not parsing
-
-**Solution:** Make sure there's a blank line OR a new username/timestamp between messages
 
 ### Issue: Emojis not showing
 
@@ -201,8 +231,9 @@ The parser checks formats in this order:
 4. SRT numeric IDs and timecodes
 5. Descript style (`Name (HH:MM:SS):`)
 6. Bracket timecodes (`[HH:MM:SS] Name:`)
-7. Slack/Discord multi-space (`Name  HH:MM AM`)
-8. WhatsApp brackets (`[Date] Name: message`)
-9. Username-then-timestamp (multi-line)
+7. Username-then-timestamp (multi-line)
+8. Teams time first (`[HH:MM AM] Name`), then Discord dash (`Name — HH:MM AM`)
+9. Slack/Discord multi-space (`Name  HH:MM AM`)
+10. WhatsApp brackets (`[Date] Name: message`)
 
 Use specific source selection if auto-detection picks wrong format!

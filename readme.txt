@@ -129,7 +129,7 @@ Turn conversation transcripts into readable, attractive content:
 
 1. Select Chat format when creating new post
 2. Chat Log block inserts automatically
-3. Copy conversation text from Slack, Discord, Teams, WhatsApp, etc.
+3. Copy conversation text from Slack, Discord, WhatsApp, etc. For a Teams meeting, copy the text of the transcript you download as a .vtt file
 4. Paste into Chat Log block—platform detection is automatic
 5. Configure display options: style, avatars, timestamps, threads, device frame
 6. Preview the formatted conversation
@@ -252,9 +252,11 @@ No, this plugin requires block themes with Full Site Editing. Classic themes use
 
 Yes! Use **Post Format Repair Tool** (Tools → Post Format Repair) to scan existing posts and automatically detect appropriate formats based on content. Tool analyzes first block and suggests matching format. Review before applying repairs. Tool saves a revision and changes the format assignment, not the post content.
 
-= What happens if I deactivate the plugin? =
+= What happens if I deactivate or delete the plugin? =
 
 Content remains safe: format assignments stay in database, pattern blocks remain as standard blocks, Chat Log blocks show as "unsupported block" (content preserved), no data lost. If you reactivate, all functionality returns immediately.
+
+Deleting the plugin also removes its settings and its record of detected and repaired formats. It keeps your posts, their formats and templates, the links you typed for Link posts, and the synced patterns.
 
 = Can I customize the format patterns? =
 

@@ -2,13 +2,12 @@
 /**
  * Shared object-level authorization guard for post-bound abilities.
  *
- * A wp_register_ability() permission_callback only proves the caller holds
- * some sitewide capability (e.g. 'read' or 'edit_posts'); it never sees the
- * specific post_id the caller supplied as input. Without a second check
- * inside the execute callback, a Contributor who can edit their own drafts
- * could pass another user's post_id and read or change its format anyway.
- * Every post-bound ability execute callback must resolve its post through
- * this helper instead of a bare get_post().
+ * A sitewide capability (e.g. 'read' or 'edit_posts') says nothing about the
+ * post_id a caller supplies: a Contributor who can edit their own drafts could
+ * pass another user's post_id. Every post-bound ability checks the post twice.
+ * Its permission_callback calls pfbt_ability_can_use_post(), so a refusal is
+ * core's own permission error, and its execute callback checks again, because
+ * PHP code can call that method directly.
  *
  * @package PostFormatsBlockThemes
  * @since 1.1.7
@@ -58,33 +57,7 @@ function pfbt_ability_post_or_error( int $post_id, string $capability ) {
 		);
 	}
 
-	if ( ! current_user_can( $capability, $post->ID ) ) {
-		return new \WP_Error(
-			'pfbt_forbidden',
-			__( 'You cannot access this post.', 'post-formats-for-block-themes' ),
-			array( 'status' => 403 )
-		);
-	}
-
-	// current_user_can( 'read_post' ) maps to the primitive 'read'
-	// capability for any published, public post — it says nothing
-	// about a password the post itself requires. Without this, any
-	// logged-in user could read a password-protected post's content
-	// through an ability, bypassing the password wall entirely.
-	//
-	// post_password_required() itself has no edit_post exemption — it
-	// only reports whether the post is password-protected and the
-	// visitor hasn't supplied the password cookie. The exemption below
-	// instead mirrors WP_REST_Posts_Controller::can_access_password_
-	// content(), which grants a password-protected post to anyone who
-	// holds edit_post on it when the request context is 'edit'; an
-	// ability reading a post's content for a caller who can also edit
-	// it is that same situation.
-	if (
-		'read_post' === $capability
-		&& post_password_required( $post )
-		&& ! current_user_can( 'edit_post', $post->ID )
-	) {
+	if ( ! pfbt_ability_user_can_post( $post, $capability ) ) {
 		return new \WP_Error(
 			'pfbt_forbidden',
 			__( 'You cannot access this post.', 'post-formats-for-block-themes' ),
@@ -93,4 +66,48 @@ function pfbt_ability_post_or_error( int $post_id, string $capability ) {
 	}
 
 	return $post;
+}
+
+/**
+ * Whether the current user may run a post-bound ability on the post in its input.
+ *
+ * For a permission_callback, after its sitewide capability check. Input that
+ * names no existing post passes, so the execute callback can answer that the
+ * post wasn't found or that the input is missing.
+ *
+ * @since 1.2.1
+ *
+ * @param mixed  $input      Ability input.
+ * @param string $capability Meta capability to check against the post,
+ *                            'read_post' or 'edit_post'.
+ * @return bool
+ */
+function pfbt_ability_can_use_post( $input, string $capability ): bool {
+	$post_id = is_array( $input ) ? absint( $input['post_id'] ?? 0 ) : 0;
+	$post    = $post_id > 0 ? get_post( $post_id ) : null;
+
+	return ! $post instanceof \WP_Post || pfbt_ability_user_can_post( $post, $capability );
+}
+
+/**
+ * Whether the current user holds a capability on one post, its password included.
+ *
+ * @since 1.2.1
+ *
+ * @param \WP_Post $post       Post.
+ * @param string   $capability Meta capability, 'read_post' or 'edit_post'.
+ * @return bool
+ */
+function pfbt_ability_user_can_post( \WP_Post $post, string $capability ): bool {
+	if ( ! current_user_can( $capability, $post->ID ) ) {
+		return false;
+	}
+
+	// 'read_post' maps to the primitive 'read' for any published post and says
+	// nothing about a password, so without this any signed-in user could read a
+	// password-protected post through an ability. Someone who can edit the post
+	// is exempt, as in WP_REST_Posts_Controller::can_access_password_content().
+	return 'read_post' !== $capability
+		|| ! post_password_required( $post )
+		|| current_user_can( 'edit_post', $post->ID );
 }

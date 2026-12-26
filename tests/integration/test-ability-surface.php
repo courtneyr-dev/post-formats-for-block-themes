@@ -47,11 +47,11 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 	/**
 	 * Expected check_permissions() result per role, in ROLES order.
 	 *
-	 * Every permission callback here is a sitewide capability check, so the
-	 * same row holds for the published and the private fixture post:
-	 * 'read' reads allow subscriber and up, 'edit_posts' allows author and
-	 * up, and the bulk repair needs 'manage_options'. Object-level checks on
-	 * a specific post live in each execute callback; OBJECT_CELLS pins them.
+	 * The row for the author's published fixture post: 'read' reads allow
+	 * subscriber and up, 'edit_posts' allows author and up, and the bulk repair
+	 * needs 'manage_options'. A post-bound ability also checks the post itself;
+	 * PRIVATE_POST_DENIED has the rows that differ on the private fixture post,
+	 * and OBJECT_CELLS pins every post and role.
 	 */
 	const PERMISSIONS = array(
 		'post-formats/list-formats'            => array( false, true, true, true, true ),
@@ -76,6 +76,14 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 	);
 
 	/**
+	 * Roles refused on the author's private post but allowed on the published one.
+	 */
+	const PRIVATE_POST_DENIED = array(
+		'post-formats/get-post-format' => array( 'subscriber' ),
+		'post-formats/mf2-markup'      => array( 'subscriber' ),
+	);
+
+	/**
 	 * Abilities that change data. None may be MCP-public or annotated readonly.
 	 */
 	const WRITES = array(
@@ -85,9 +93,8 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 	);
 
 	/**
-	 * The MCP-public read list, pinned. These carry no readonly annotation;
-	 * the deployment treats them as reads only because they are on this list,
-	 * so adding a name here must be a deliberate, reviewed change.
+	 * The MCP-public read list, pinned. Adding a name here must be a
+	 * deliberate, reviewed change.
 	 */
 	const MCP_PUBLIC_READS = array(
 		'post-formats/list-formats',
@@ -126,43 +133,43 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 			'own publish'  => array( 'deny/401', 'ok/200', 'ok/200', 'ok/200', 'ok/200' ),
 			'own private'  => array( 'deny/401', 'ok/200', 'ok/200', 'ok/200', 'ok/200' ),
 			'peer publish' => array( 'deny/401', 'ok/200', 'ok/200', 'ok/200', 'ok/200' ),
-			'peer private' => array( 'deny/401', 'pfbt_forbidden/403', 'pfbt_forbidden/403', 'ok/200', 'ok/200' ),
+			'peer private' => array( 'deny/401', 'deny/403', 'deny/403', 'ok/200', 'ok/200' ),
 		),
 		'post-formats/mf2-markup'      => array(
 			'own publish'  => array( 'deny/401', 'ok/200', 'ok/200', 'ok/200', 'ok/200' ),
 			'own private'  => array( 'deny/401', 'ok/200', 'ok/200', 'ok/200', 'ok/200' ),
 			'peer publish' => array( 'deny/401', 'ok/200', 'ok/200', 'ok/200', 'ok/200' ),
-			'peer private' => array( 'deny/401', 'pfbt_forbidden/403', 'pfbt_forbidden/403', 'ok/200', 'ok/200' ),
+			'peer private' => array( 'deny/401', 'deny/403', 'deny/403', 'ok/200', 'ok/200' ),
 		),
 		'post-formats/mf2-validate'    => array(
 			'own publish'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
 			'own private'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
-			'peer publish' => array( 'deny/401', 'deny/403', 'pfbt_forbidden/403', 'ok/200', 'ok/200' ),
-			'peer private' => array( 'deny/401', 'deny/403', 'pfbt_forbidden/403', 'ok/200', 'ok/200' ),
+			'peer publish' => array( 'deny/401', 'deny/403', 'deny/403', 'ok/200', 'ok/200' ),
+			'peer private' => array( 'deny/401', 'deny/403', 'deny/403', 'ok/200', 'ok/200' ),
 		),
 		'post-formats/posse-prepare'   => array(
 			'own publish'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
 			'own private'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
-			'peer publish' => array( 'deny/401', 'deny/403', 'pfbt_forbidden/403', 'ok/200', 'ok/200' ),
-			'peer private' => array( 'deny/401', 'deny/403', 'pfbt_forbidden/403', 'ok/200', 'ok/200' ),
+			'peer publish' => array( 'deny/401', 'deny/403', 'deny/403', 'ok/200', 'ok/200' ),
+			'peer private' => array( 'deny/401', 'deny/403', 'deny/403', 'ok/200', 'ok/200' ),
 		),
 		'post-formats/detect-format'   => array(
 			'own publish'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
 			'own private'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
-			'peer publish' => array( 'deny/401', 'deny/403', 'forbidden/403', 'ok/200', 'ok/200' ),
-			'peer private' => array( 'deny/401', 'deny/403', 'forbidden/403', 'ok/200', 'ok/200' ),
+			'peer publish' => array( 'deny/401', 'deny/403', 'deny/403', 'ok/200', 'ok/200' ),
+			'peer private' => array( 'deny/401', 'deny/403', 'deny/403', 'ok/200', 'ok/200' ),
 		),
 		'post-formats/set-post-format' => array(
 			'own publish'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
 			'own private'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
-			'peer publish' => array( 'deny/401', 'deny/403', 'forbidden/403', 'ok/200', 'ok/200' ),
-			'peer private' => array( 'deny/401', 'deny/403', 'forbidden/403', 'ok/200', 'ok/200' ),
+			'peer publish' => array( 'deny/401', 'deny/403', 'deny/403', 'ok/200', 'ok/200' ),
+			'peer private' => array( 'deny/401', 'deny/403', 'deny/403', 'ok/200', 'ok/200' ),
 		),
 		'post-formats/switch-format'   => array(
 			'own publish'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
 			'own private'  => array( 'deny/401', 'deny/403', 'ok/200', 'ok/200', 'ok/200' ),
-			'peer publish' => array( 'deny/401', 'deny/403', 'forbidden/403', 'ok/200', 'ok/200' ),
-			'peer private' => array( 'deny/401', 'deny/403', 'forbidden/403', 'ok/200', 'ok/200' ),
+			'peer publish' => array( 'deny/401', 'deny/403', 'deny/403', 'ok/200', 'ok/200' ),
+			'peer private' => array( 'deny/401', 'deny/403', 'deny/403', 'ok/200', 'ok/200' ),
 		),
 		'post-formats/repair-formats'  => array(
 			'own publish'  => array( 'deny/401', 'deny/403', 'deny/403', 'deny/403', 'ok/200' ),
@@ -336,6 +343,7 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 				'input_schema'  => $ability->get_input_schema(),
 				'output_schema' => $ability->get_output_schema(),
 				'readonly'      => $annotations['readonly'] ?? null,
+				'open_world'    => $annotations['open_world'] ?? null,
 				'show_in_rest'  => (bool) $ability->get_meta_item( 'show_in_rest', false ),
 				'mcp_public'    => $mcp['public'] ?? null,
 				'mcp_type'      => $mcp['type'] ?? null,
@@ -723,7 +731,10 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 		return true === ( $annotations['readonly'] ?? null ) ? 'GET' : 'POST';
 	}
 
-	private function allows( $role, $name ) {
+	private function allows( $role, $name, $status ) {
+		if ( 'private' === $status && in_array( $role, self::PRIVATE_POST_DENIED[ $name ] ?? array(), true ) ) {
+			return false;
+		}
 		return self::PERMISSIONS[ $name ][ array_search( $role, self::ROLES, true ) ];
 	}
 
@@ -790,13 +801,19 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 	 *
 	 * WordPress 7.2 passes schemas through wp_prepare_json_schema_for_client(),
 	 * which rewrites draft-04 keywords such as an empty properties list. Older
-	 * versions serve the stored schema unchanged.
+	 * versions only turn an object's empty default into {}.
 	 *
 	 * @param array $schema Stored schema.
 	 * @return array
 	 */
 	private function for_client( $schema ) {
-		return function_exists( 'wp_prepare_json_schema_for_client' ) ? wp_prepare_json_schema_for_client( $schema ) : $schema;
+		if ( function_exists( 'wp_prepare_json_schema_for_client' ) ) {
+			return wp_prepare_json_schema_for_client( $schema );
+		}
+		if ( 'object' === ( $schema['type'] ?? '' ) && array() === ( $schema['default'] ?? null ) ) {
+			$schema['default'] = new stdClass();
+		}
+		return $schema;
 	}
 
 	public function test_mcp_public_read_list_is_pinned() {
@@ -810,16 +827,49 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 				continue;
 			}
 			if ( true === $entry['mcp_public'] ) {
-				$this->assertTrue(
-					true === $entry['readonly'] || in_array( $name, self::MCP_PUBLIC_READS, true ),
-					"{$name} is MCP-public without a readonly annotation or a place on the read list."
-				);
+				$this->assertTrue( $entry['readonly'], "{$name} is MCP-public without a readonly annotation." );
 			}
 		}
 
 		$stats = $this->snapshot()['post-formats/get-format-stats'];
 		$this->assertTrue( $stats['mcp_public'], 'get-format-stats should be MCP-public.' );
 		$this->assertSame( 'resource', $stats['mcp_type'], 'get-format-stats should be an MCP resource.' );
+	}
+
+	/**
+	 * Runs every ability as an administrator on a post that holds an uncached
+	 * embed URL. One that declares open_world false must send no request, and
+	 * one that declares true must send one.
+	 */
+	public function test_open_world_matches_what_each_ability_sends() {
+		wp_set_current_user( $this->users['administrator'] );
+		$sent    = 0;
+		add_filter(
+			'pre_http_request',
+			static function () use ( &$sent ) {
+				++$sent;
+				return new WP_Error( 'blocked', 'No request leaves this test.' );
+			}
+		);
+
+		foreach ( array_keys( self::PERMISSIONS ) as $name ) {
+			$ability  = wp_get_ability( $name );
+			$declared = $ability->get_meta_item( 'annotations' )['open_world'] ?? null;
+			$this->assertIsBool( $declared, "{$name} declares no open_world." );
+
+			// WordPress caches each embed lookup by URL, so every ability gets its own.
+			$content = 'https://www.youtube.com/watch?v=' . md5( $name ) . "\n\n" . self::CONTENT;
+			$post_id = self::factory()->post->create( array( 'post_content' => $content ) );
+			$input   = $this->input( $name, $post_id );
+			if ( isset( $input['content'] ) ) {
+				$input['content'] = $content;
+			}
+
+			$sent   = 0;
+			$result = $ability->execute( $input );
+			$this->assertNotWPError( $result, "{$name} did not run." );
+			$this->assertSame( $declared, $sent > 0, "{$name} declares open_world " . ( $declared ? 'true' : 'false' ) . " and sent {$sent} requests." );
+		}
 	}
 
 	public function test_php_permission_matrix() {
@@ -834,7 +884,7 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 				foreach ( self::ROLES as $role ) {
 					wp_set_current_user( $this->users[ $role ] );
 					$this->assertSame(
-						$this->allows( $role, $name ),
+						$this->allows( $role, $name, $status ),
 						true === $ability->check_permissions( $input ),
 						"PHP check_permissions for {$name} as {$role} on the {$status} post."
 					);
@@ -851,7 +901,7 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 				$input = $this->input( $name, $post_id );
 
 				foreach ( self::ROLES as $role ) {
-					$allowed = $this->allows( $role, $name );
+					$allowed = $this->allows( $role, $name, $status );
 					$where   = "REST run of {$name} as {$role} on the {$status} post";
 
 					// Allowed writes are never sent, so nothing mutates.

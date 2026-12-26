@@ -26,10 +26,10 @@
     "micromark-extension-math": {
       "katex": "0.18.9"
     },
-    "minimatch@>=7.0.0 <11.0.10": "11.0.21",
+    "minimatch": "11.0.21",
     "css-select": "7.0.0",
     "css-what": "8.1.0",
     "domutils": "4.1.2",
-    "glob@>=13.0.5 <14.0.6": "14.0.9"
+    "glob": "14.0.9"
   }
 }

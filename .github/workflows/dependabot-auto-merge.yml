@@ -68,7 +68,9 @@ jobs:
             PHPUnit (PHP 8.4 / WP 6.9)
             PHPUnit (PHP 8.4 / WP 7.0)
             PHPUnit (PHP 8.4 / WP latest)
+            Child theme parity / Editor parity
         run: |
+          clean=0; missing=""; waiting=""
           for _ in $(seq 1 90); do
             sleep "$POLL"
             # Exit code 8 means some checks are pending. An answer that isn't a list is a failed request.
@@ -79,9 +81,15 @@ jobs:
               echo "::notice::Left for a person: a check failed."; exit 0
             fi
             missing="$(jq -r --arg want "$EXPECTED" '[.[] | select(.bucket == "pass") | .name] as $ok | $want | split("\n") | map(select(. != "")) | map(select(. as $n | $ok | index($n) | not)) | join(", ")' <<< "$checks")"
-            if [ -z "$missing" ] && jq -e 'all(.[]; .bucket != "pending")' <<< "$checks" > /dev/null; then
+            waiting="$(jq -r '[.[] | select(.bucket == "pending") | .name] | join(", ")' <<< "$checks")"
+            # A job that needs others is listed only once they finish, so one clean look can be early.
+            if [ -z "$missing$waiting" ]; then clean=$((clean + 1)); else clean=0; fi
+            if [ "$clean" -ge 2 ]; then
+              if [ "$(gh pr view "$PR" --json mergeStateStatus --jq .mergeStateStatus)" = BEHIND ]; then
+                echo "::notice::Left for a person: main moved on, and this repository only merges up-to-date branches. Comment \"@dependabot rebase\"."; exit 0
+              fi
               gh pr merge "$PR" --squash --match-head-commit "$HEAD"
               echo "::notice::Merged after $(jq length <<< "$checks") checks."; exit 0
             fi
           done
-          echo "::error::Gave up waiting. Not passed yet: ${missing:-the checks could not be read}"; exit 1
+          echo "::error::Gave up waiting. Not passed: ${missing:-none}. Still running: ${waiting:-none, or the checks could not be read}"; exit 1

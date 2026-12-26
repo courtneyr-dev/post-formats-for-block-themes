@@ -3,6 +3,25 @@ name: Child theme editor parity
 on:
   pull_request:
     branches: [main]
+    # Skip a pull request made only of docs, tests, tooling and dependency manifests: the harness
+    # mounts the committed plugin, which reads none of them. Any other file runs the full matrix.
+    paths:
+      - '**'
+      - '!.github/**'
+      - '!.claude/**'
+      - '!.wordpress-org/**'
+      - '!bin/**'
+      - '!docs/**'
+      - '!tests/**'
+      - '!.storybook/**'
+      - '!scripts/**'
+      - '!stories/**'
+      - '!**/*.md'
+      - '!composer.json'
+      - '!composer.lock'
+      - '!package.json'
+      - '!package-lock.json'
+      - '.github/workflows/child-theme-editor-parity.yml'
 
 permissions:
   contents: read

@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `posse-targets` and `get-format-stats` input schemas no longer have an empty `properties` list, which strict MCP clients reject.
 - Format names in the Repair Tool's tables, and the plugin's template names in the Site Editor, follow the site's language. They were always in English.
 - Screen reader users can distinguish repeated Chat Log regions by name in the landmark list.
+- The Chat Log block no longer drops the second line of a message when it's under 80 characters, or a line that starts with an emoji shortcode or "+1". WhatsApp and Descript messages keep their other lines too. Published chats show the missing lines after the update, with no need to save them again. In Slack and Discord chats, the block still leaves out lines below a message that match the app's own labels: a reaction or number on its own, "3 replies", "New", "image.png", and a date such as "Today".
+- The Chat Log block leaves out the IDs and notes in the `.vtt` transcripts Teams exports, and reads caption times without hours, such as `00:04.500`.
+- The Chat Log block reads chats copied from Discord, including `Name — Today at 9:30 AM`, follow-up times such as `[9:31 AM]`, and the narrow space Discord puts before AM and PM. It also reads the `[9:30 AM] Name` layout Teams copied until August 2024.
+- The Chat Log block keeps AM and PM when the time is on its own line, and no longer shows Slack's "Last reply today at 9:45 AM" as a person.
 
 ## [1.2.0] - 2026-12-10
 

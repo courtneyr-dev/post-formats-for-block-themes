@@ -498,23 +498,113 @@ if ( ! function_exists( 'chatlog_parse_transcript' ) ) {
 		}
 
 		$messages        = array();
-		$lines           = explode( "\n", $raw_transcript );
 		$current_message = null;
 		$last_username   = null;
+		// The layout of the first message, when it's one that version 1.2.0 couldn't read.
+		$layout = '';
+		// Where the current message comes from, unless it's a chat app: 'captions', or 'named' for WhatsApp and Descript.
+		// Those have no reactions or date lines, so every line is text.
+		$plain = '';
+
+		// Drop closing caption tags. Teams puts a zero-width space, and sometimes no line break, before "[9:30 AM] Name".
+		$text = str_ireplace( array( "\u{FEFF}", "\r\n", '</v>', "\u{200B}[" ), array( '', "\n", '', "\n[" ), $raw_transcript );
+
+		// Discord puts a narrow no-break space (U+202F) before AM and PM.
+		$text = preg_replace( '~(?<=\d)\xE2\x80\xAF(?=[AP]M\b)~', ' ', $text ) ?? $text;
+
+		// Discord can put the name, a label such as BOT, and "— Today at 9:30 AM" on separate lines. Join them.
+		// The space Discord puts before the dash tells it from a line of text such as "— 6:00 PM".
+		$discord_time = '(?:(?:Today|Yesterday) at )?((?:\d{2}/\d{2}/\d{4} )?\d{1,2}:\d{2}(?: [AP]M)?)';
+		$text         = preg_replace( '~^(.+)\R(?:(?:APP|BOT|OP)\R)?[ \t]+— (?=' . $discord_time . '\s*$)~m', '$1 — ', $text ) ?? $text;
+
+		// Slack can put an APP label or a status emoji on a line between the name and the time. Drop that line.
+		$clock = '(?:Yesterday|Today|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)?\s*(?:at\s+)?(\d{1,2}:\d{2}\s*(?:AM|PM)?)';
+		$text  = preg_replace( '~^(?!.*\d:\d{2})(.+)\n[ \t]*(?:APP|:\w+(?:-\w+)*:)[ \t]*\n(?=[ \t]*(?i:' . $clock . ')[ \t]*$)~m', "$1\n", $text ) ?? $text;
+
+		// The time above a caption, such as "00:00:01.000 --> 00:00:05.000". The hours can be missing, settings can follow, and some files write "0:0:5.32".
+		$cue_time = '((?:\d+:)?\d{1,2}:\d{1,2}[.,]\d{1,3})\s*-->\s*(?:\d+:)?\d{1,2}:\d{1,2}[.,]\d{1,3}(?:\s.*)?';
+		// Caption files can hold notes and styles that players don't show, such as "NOTE Confidence: 0.91" from Teams.
+		if ( preg_match( '/^\s*WEBVTT\b/', $text ) ) {
+			$text = preg_replace( '~(?<=\n\n)(?:NOTE(?!\S).*|(?:STYLE|REGION)[ \t]*)(?:\n(?!' . $cue_time . ')[ \t]*\S.*)*$~m', '', $text ) ?? $text;
+		}
+
+		$lines     = array();
+		$after_gap = array();
+		$gap       = false;
+		foreach ( array_map( 'trim', explode( "\n", $text ) ) as $line ) {
+			if ( '' !== $line ) {
+				$lines[]     = $line;
+				$after_gap[] = $gap;
+			}
+			$gap = '' === $line;
+		}
+
+		// A line that holds only a time, such as "9:30 AM" or "Yesterday at 9:30 AM".
+		$time_line = '/^' . $clock . '$/i';
+		// The same with a Slack status emoji first, such as ":flag-ie:  3:45 AM".
+		$emoji_time_line = '/^:\w+(?:-\w+)*:\s+(\d{1,2}:\d{2}\s*(?:AM|PM)?)$/i';
+		// Discord's next message from the same person, such as "[9:31 AM]".
+		$follow_up_line = '/^\[(\d{1,2}:\d{2} [AP]M)\]$/';
+		// Slack's thread summary, such as "Last reply today at 9:45 AM", "Last reply 2 days ago" or "Last reply on Jan 5th".
+		$last_reply = 'Last reply (?:today|yesterday|(?:(?:about|almost|over|less than) )?(?:an?|\d+) (?:second|minute|hour|day|week|month|year)s? ago|(?:on )?(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{1,2}(?:st|nd|rd|th)?(?:, \d{4})?))(?: at \d{1,2}:\d{2}(?: ?[AP]M)?)?(?:\s*View thread)?';
+
+		/*
+		 * Add a message that has its name and its first line together. Its other
+		 * lines follow, except inside a Slack or Discord message, where this is
+		 * more likely to be part of the text and the lines below it still belong
+		 * to that message.
+		 */
+		$add_named = static function ( $speaker, $timestamp, $body ) use ( &$messages, &$current_message, &$plain ) {
+			$message = array(
+				'speaker'   => trim( $speaker ),
+				'timestamp' => $timestamp,
+				'body'      => trim( $body ),
+				'type'      => 'message',
+				'is_thread' => false,
+			);
+			if ( null !== $current_message && '' === $plain ) {
+				$message['body'] = chatlog_replace_emoji( $message['body'] );
+				$messages[]      = $message;
+				return;
+			}
+			if ( null !== $current_message ) {
+				$current_message['body'] = chatlog_replace_emoji( $current_message['body'] );
+				$messages[]              = $current_message;
+			}
+			$current_message = $message;
+			$plain           = 'named';
+		};
 
 		// Detect format and parse accordingly.
 		foreach ( $lines as $line_index => $line ) {
-			$line = trim( $line );
-			if ( empty( $line ) ) {
-				continue;
-			}
 			// Skip WEBVTT header.
 			if ( 'WEBVTT' === $line || preg_match( '/^WEBVTT\s/', $line ) ) {
 				continue;
 			}
 
-			// VTT format: 00:00:01.000 --> 00:00:05.000. phpcs:ignore Squiz.PHP.CommentedOutCode.Found.
-			if ( preg_match( '/^(\d{2}:\d{2}:\d{2}[.,]\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2}[.,]\d{3})$/', $line, $matches ) ) {
+			$next_line = $lines[ $line_index + 1 ] ?? '';
+			$has_text  = '' !== ( $current_message['body'] ?? '' );
+			$is_cue    = preg_match( '/^' . $cue_time . '$/', $line, $matches );
+
+			// The line above a caption's time is its ID: a number, or in Teams a code such as "fb4a7d0f-…/14-0".
+			if ( ! $is_cue && preg_match( '/^' . $cue_time . '$/', $next_line ) ) {
+				$is_code = preg_match( '~^(?:\d+|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?:/\S+)?)$~i', $line );
+				// Any other line is an ID only at the start or after a blank line in a caption file, and only without a time or a voice tag of its own.
+				// Version 1.2.0 showed lines of 80 characters or more, so those stay too.
+				$is_name = ! preg_match( '/\d:\d{2}|^<v\s/i', $line ) &&
+					( null === $current_message || ( 'captions' === $plain && $has_text && $after_gap[ $line_index ] && strlen( $line ) < 80 ) );
+				if ( $is_code || $is_name ) {
+					// Some people type a name there.
+					if ( ! $is_code && strlen( $line ) < 80 && preg_match( '/^[^\d:+][^:]*$/', $line ) ) {
+						$last_username = $line;
+					}
+					continue;
+				}
+			}
+
+			// SRT and VTT format: 00:00:01.000 --> 00:00:05.000. phpcs:ignore Squiz.PHP.CommentedOutCode.Found.
+			if ( $is_cue ) {
+				$plain = 'captions';
 				if ( null !== $current_message ) {
 					$current_message['body'] = chatlog_replace_emoji( $current_message['body'] );
 					$messages[]              = $current_message;
@@ -531,14 +621,15 @@ if ( ! function_exists( 'chatlog_parse_transcript' ) ) {
 
 			// VTT format: <v Speaker Name>Dialogue text. phpcs:ignore Squiz.PHP.CommentedOutCode.Found.
 			if ( preg_match( '/^<v\s+([^>]+)>(.*)$/i', $line, $matches ) ) {
-				if ( null !== $current_message && ! empty( $current_message['body'] ) ) {
+				if ( $has_text ) {
 					$current_message['body'] = chatlog_replace_emoji( $current_message['body'] );
 					$messages[]              = $current_message;
 				}
+				$plain         = 'captions';
 				$speaker       = trim( $matches[1] );
 				$text          = trim( $matches[2] );
 				$last_username = $speaker;
-				if ( null !== $current_message && empty( $current_message['body'] ) ) {
+				if ( null !== $current_message && ! $has_text ) {
 					$current_message['speaker'] = $speaker;
 					$current_message['body']    = $text;
 				} else {
@@ -553,55 +644,17 @@ if ( ! function_exists( 'chatlog_parse_transcript' ) ) {
 				continue;
 			}
 
-			// SRT format: numeric ID line (skip it).
-			if ( preg_match( '/^\d+$/', $line ) && $line_index > 0 ) {
-				continue;
-			}
-
-			// SRT format: 00:00:01,000 --> 00:00:05,000. phpcs:ignore Squiz.PHP.CommentedOutCode.Found.
-			if ( preg_match( '/^(\d{2}:\d{2}:\d{2}[.,]\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2}[.,]\d{3})$/', $line, $matches ) ) {
-				if ( null !== $current_message ) {
-					$current_message['body'] = chatlog_replace_emoji( $current_message['body'] );
-					$messages[]              = $current_message;
-				}
-				$current_message = array(
-					'speaker'   => ! empty( $last_username ) ? $last_username : 'Speaker',
-					'timestamp' => str_replace( ',', '.', $matches[1] ),
-					'body'      => '',
-					'type'      => 'message',
-					'is_thread' => false,
-				);
-				continue;
-			}
-
 			// Descript format: Speaker Name (00:00:01): Dialogue.
 			if ( preg_match( '/^([^([:]+)\s*\((\d{2}:\d{2}:\d{2}(?:[.,]\d{3})?)\):\s*(.+)$/i', $line, $matches ) ) {
-				$messages[]    = array(
-					'speaker'   => trim( $matches[1] ),
-					'timestamp' => $matches[2],
-					'body'      => chatlog_replace_emoji( trim( $matches[3] ) ),
-					'type'      => 'message',
-					'is_thread' => false,
-				);
+				$add_named( $matches[1], $matches[2], $matches[3] );
 				$last_username = trim( $matches[1] );
 				continue;
 			}
 
 			// Descript format: [00:00:01] Speaker Name: Dialogue.
 			if ( preg_match( '/^\[(\d{2}:\d{2}:\d{2}(?:[.,]\d{3})?)\]\s*([^:]+):\s*(.+)$/i', $line, $matches ) ) {
-				$messages[]    = array(
-					'speaker'   => trim( $matches[2] ),
-					'timestamp' => $matches[1],
-					'body'      => chatlog_replace_emoji( trim( $matches[3] ) ),
-					'type'      => 'message',
-					'is_thread' => false,
-				);
+				$add_named( $matches[2], $matches[1], $matches[3] );
 				$last_username = trim( $matches[2] );
-				continue;
-			}
-
-			// Skip reaction counts and reply indicators.
-			if ( preg_match( '/^\d+\s*(?:repl(?:y|ies))?$/i', $line ) ) {
 				continue;
 			}
 
@@ -615,18 +668,26 @@ if ( ! function_exists( 'chatlog_parse_transcript' ) ) {
 				continue;
 			}
 
-			// Skip lines that are ONLY emoji shortcodes with optional "Last reply" text.
-			if ( preg_match( '/^(?::\w+(?:-\w+)*:|\+\d+)\s*(?:Last reply)?/i', $line ) && ! preg_match( '/\d{1,2}:\d{2}\s*(?:AM|PM)/i', $line ) ) {
+			// Below a message, skip Slack's reply count and thread summary.
+			if ( '' === $plain && $has_text && preg_match( '/^(?:\d+ ?(?i:repl(?:y|ies))|' . $last_reply . ')$/', $line ) ) {
+				continue;
+			}
+
+			// Below a message, skip reactions (":tada:", "+1" or a count), "View thread", the "New" marker, date dividers and pasted image names.
+			if ( '' === $plain && $has_text &&
+				preg_match( '/^(?:(?::\w+(?:-\w+)*:|\+\d+)\s*(?:' . $last_reply . ')?|\d+|View thread|New|image\.png|Today|Yesterday|(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, )?(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}(?:st|nd|rd|th)(?:, \d{4})?)$/', $line ) ) {
 				continue;
 			}
 
 			// Slack format: emoji + timestamp on same line (e.g., ":flag-ie:  3:45 AM").
-			if ( preg_match( '/^:\w+(?:-\w+)*:\s+(\d{1,2}:\d{2}\s*(?:AM|PM|am|pm)?)$/i', $line, $matches ) ) {
+			if ( preg_match( $emoji_time_line, $line, $matches ) ) {
 				// Save previous message if exists.
 				if ( null !== $current_message ) {
 					$current_message['body'] = chatlog_replace_emoji( $current_message['body'] );
 					$messages[]              = $current_message;
 				}
+
+				$plain = '';
 
 				// Use the last username we saw.
 				$username = ! empty( $last_username ) ? $last_username : 'Unknown';
@@ -643,7 +704,7 @@ if ( ! function_exists( 'chatlog_parse_transcript' ) ) {
 
 			// Slack format with relative dates or just time.
 			// Handles: "Yesterday at 3:45 PM", "3:45 PM", "3:45" (sequential messages from same user).
-			if ( preg_match( '/^(?:Yesterday|Today|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)?\s*(?:at\s+)?(\d{1,2}:\d{2})\s*(?:AM|PM|am|pm)?$/i', $line, $matches ) ) {
+			if ( preg_match( $time_line, $line, $matches ) || ( 'discord' === $layout && preg_match( $follow_up_line, $line, $matches ) ) ) {
 				// This is a timestamp line.
 				// Save previous message if exists.
 				if ( null !== $current_message ) {
@@ -651,6 +712,8 @@ if ( ! function_exists( 'chatlog_parse_transcript' ) ) {
 					$current_message['body'] = chatlog_replace_emoji( $current_message['body'] );
 					$messages[]              = $current_message;
 				}
+
+				$plain = '';
 
 				// Use the last username we saw (allows sequential messages from same person).
 				$username = ! empty( $last_username ) ? $last_username : 'Unknown';
@@ -665,15 +728,53 @@ if ( ! function_exists( 'chatlog_parse_transcript' ) ) {
 				continue;
 			}
 
-			// Check if this line looks like a username (before timestamp).
-			// Only detect usernames when we're NOT already collecting a message body.
+			// A username is a short line with a time on the next line. Any other
+			// line belongs to the message, so a message can have several lines.
 			// Usernames don't start with : (emoji), digits, +, or contain timestamps.
-			if ( ( null === $current_message || ! empty( $current_message['body'] ) ) && strlen( $line ) < 80 &&
+			if ( ( null === $current_message || $has_text ) && strlen( $line ) < 80 &&
+				( preg_match( $time_line, $next_line ) || preg_match( $emoji_time_line, $next_line ) ) &&
 				! preg_match( '/^[:\d\+]/', $line ) &&
 				! preg_match( '/\d{1,2}:\d{2}\s*(?:AM|PM)/i', $line ) &&
 				! preg_match( '/^https?:\/\//', $line ) ) {
 				// Could be a username - save it.
 				$last_username = $line;
+				continue;
+			}
+
+			// Teams: "[9:30 AM] Name" or "[Yesterday 9:30 AM] Name", with the message below.
+			// Discord: "Name — 9:30 AM", "Name — Today at 9:30 AM" or "Name — 01/16/2024 21:30".
+			$name        = '';
+			$time        = '';
+			$line_layout = '';
+			if ( preg_match( '/^\[(?:Yesterday )?(\d{1,2}:\d{2} [AP]M)\] ([^:]{1,80})$/', $line, $matches ) ) {
+				list( , $time, $name ) = $matches;
+				$line_layout           = 'teams';
+			} elseif ( preg_match( '~^(.{1,80}?) — ' . $discord_time . '$~', $line, $matches ) ) {
+				list( , $name, $time ) = $matches;
+				$line_layout           = str_ends_with( $time, 'M' ) ? 'discord' : 'discord-24-hour';
+			}
+
+			// The first message sets the layout. Without this, "Lunch — 12:30" in a Slack message would become a person.
+			if ( '' !== $name && null === $current_message && empty( $messages ) ) {
+				$layout = $line_layout;
+			}
+
+			// A name, a dash and AM or PM always starts a message, as it did in version 1.2.0.
+			if ( '' !== $name && ( 'discord' === $line_layout || $layout === $line_layout ) ) {
+				$plain = '';
+				if ( null !== $current_message ) {
+					$current_message['body'] = chatlog_replace_emoji( $current_message['body'] );
+					$messages[]              = $current_message;
+				}
+
+				$last_username   = $name;
+				$current_message = array(
+					'speaker'   => $name,
+					'timestamp' => $time,
+					'body'      => '',
+					'type'      => 'message',
+					'is_thread' => false,
+				);
 				continue;
 			}
 
@@ -689,8 +790,10 @@ if ( ! function_exists( 'chatlog_parse_transcript' ) ) {
 					$messages[]              = $current_message;
 				}
 
+				$plain           = '';
+				$last_username   = trim( $matches[1] );
 				$current_message = array(
-					'speaker'   => trim( $matches[1] ),
+					'speaker'   => $last_username,
 					'timestamp' => trim( $matches[2] ),
 					'body'      => '',
 					'type'      => 'message',
@@ -700,20 +803,17 @@ if ( ! function_exists( 'chatlog_parse_transcript' ) ) {
 			}
 
 			// WhatsApp format: [DD/MM/YYYY, HH:MM:SS] Name: Message.
-			if ( preg_match( '/^\[([^\]]+)\]\s*([^:]+):\s*(.+)$/', $line, $matches ) ) {
-				$body       = chatlog_replace_emoji( $matches[3] );
-				$messages[] = array(
-					'timestamp' => $matches[1],
-					'speaker'   => trim( $matches[2] ),
-					'body'      => $body,
-					'type'      => 'message',
-				);
+			// Below another message, the brackets need a date and a time, so "[docs] see: the plan" stays text.
+			// Version 1.2.0 took any brackets when the line had 80 characters, so WhatsApp chats still do.
+			if ( preg_match( '/^\[([^\]]+)\]\s*([^:]+):\s*(.+)$/', $line, $matches ) &&
+				( null === $current_message || ( 'named' === $plain && strlen( $line ) >= 80 ) || preg_match( '~\d[/.-]\d.*\d:\d{2}~', $matches[1] ) ) ) {
+				$add_named( $matches[2], $matches[1], $matches[3] );
 				continue;
 			}
 
 			// If we have a current message, this line is part of its body.
 			if ( null !== $current_message ) {
-				if ( ! empty( $current_message['body'] ) ) {
+				if ( $has_text ) {
 					$current_message['body'] .= "\n" . $line;
 				} else {
 					$current_message['body'] = $line;

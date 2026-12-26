@@ -129,7 +129,7 @@ Turn conversation transcripts into readable, attractive content:
 
 1. Select Chat format when creating new post
 2. Chat Log block inserts automatically
-3. Copy conversation text from Slack, Discord, Teams, WhatsApp, etc.
+3. Copy conversation text from Slack, Discord, WhatsApp, etc. For a Teams meeting, copy the text of the transcript you download as a .vtt file
 4. Paste into Chat Log block—platform detection is automatic
 5. Configure display options: style, avatars, timestamps, threads, device frame
 6. Preview the formatted conversation

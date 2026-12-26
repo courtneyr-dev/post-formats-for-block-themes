@@ -151,7 +151,7 @@ Bob (00:00:45): I'd say it's the rise of server components in React.
 
 ### Format 8: Discord With a Dash
 
-**Pattern:** `Name — Time`, with `Today at`, `Yesterday at` or a date such as `01/16/2024` before the time. A second message from the same person can start with the time in brackets.
+**Pattern:** `Name — Time`, with `Today at`, `Yesterday at` or a date such as `01/16/2024` before the time. A second message from the same person can start with the time in brackets. A 24-hour time, such as `sarah — 21:30`, counts only when the first message in the paste has one, so `Lunch — 12:30` inside a Slack message stays text.
 
 ```
 sarah — Today at 9:30 AM
@@ -170,6 +170,8 @@ Let's start with the tech stack.
 **Pattern:** `[Time] Name` or `[Yesterday Time] Name`, with the message on the next line
 
 Teams stopped copying names and times with a chat in August 2024, so this format is for chats you copied before then. For a Teams meeting, download the transcript as a `.vtt` file and paste its text (Format 5).
+
+The first message in the paste has to use this layout, so `[10:00 AM] Kickoff` inside a Slack message stays text.
 
 ```
 [9:30 AM] Sarah Jones

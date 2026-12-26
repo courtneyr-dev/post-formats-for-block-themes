@@ -50,6 +50,10 @@ It keeps:
 - The synced patterns and their Post formats category. Posts embed a synced pattern by ID, so removing one would leave a gap in those posts. Delete them under Patterns if you don't use them.
 - `_pfbt_format_manual`, `_pfbt_format_applied`, `_pfbt_manual_template`, and `_pfbt_manual_template_slug`. If you install the plugin again, these stop it from changing a format or template you chose.
 
+**If you have two copies installed,** deleting one also resets the other's settings, even when the deleted copy is inactive. Both copies store their settings under the same names.
+
+**If you use Daymark,** deleting the plugin also removes your [Format ownership](/post-formats-for-block-themes/settings/#format-ownership) choice. After you install it again, the choice is back to **Post Formats**, so saving an existing Mark again can change its format, for example from Status to Standard. To prevent that, select **Daymark** again before you edit a Mark. Deactivating and reactivating the plugin keeps your choice.
+
 ## User data
 
 The plugin stores no user meta and collects nothing about site visitors. It sets no cookies of its own and adds no analytics.

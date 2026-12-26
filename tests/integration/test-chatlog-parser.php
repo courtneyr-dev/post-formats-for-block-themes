@@ -179,6 +179,39 @@ class Test_Chatlog_Parser extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Text right above a pasted caption time isn't the caption's ID when it's part of a chat.
+	 *
+	 * @dataProvider data_text_above_a_caption_time
+	 *
+	 * @param string $transcript Text above the caption time.
+	 * @param string $expected   The message it holds.
+	 */
+	public function test_text_above_a_caption_time_shows( $transcript, $expected ) {
+		$parsed = $this->parse( "{$transcript}\n00:01:01.000 --> 00:01:02.000\nMore" );
+
+		$this->assertCount( 2, $parsed );
+		$this->assertSame( $expected, $parsed[0] );
+	}
+
+	/**
+	 * A chat message, and the first message of each layout that names a person on the same line.
+	 *
+	 * @return array[]
+	 */
+	public function data_text_above_a_caption_time() {
+		return array(
+			'Slack, below a gap'   => array( "Alice  9:30 AM\nIt broke.\n\nThis cue fails:", "Alice|9:30 AM|It broke.\nThis cue fails:" ),
+			'Discord, below a gap' => array( "Alice — Today at 9:30 AM\nIt broke.\n\nThis cue fails:", "Alice|9:30 AM|It broke.\nThis cue fails:" ),
+			'WhatsApp, after a gap' =>array( "[01/16/2024, 09:30:00] Alice: It broke.\n\nThis cue fails:", "Alice|01/16/2024, 09:30:00|It broke.\nThis cue fails:" ),
+			'Slack, name only'     => array( 'Alice  9:30 AM', 'Alice|9:30 AM|' ),
+			'WhatsApp'             => array( '[01/16/2024, 09:30:00] Alice: Hi', 'Alice|01/16/2024, 09:30:00|Hi' ),
+			'Descript'             => array( 'Alice (00:00:01): Hi', 'Alice|00:00:01|Hi' ),
+			'Brackets'             => array( '[00:00:01] Alice: Hi', 'Alice|00:00:01|Hi' ),
+			'Voice tag'            => array( '<v Alice>Hi', 'Alice|00:00:00|Hi' ),
+		);
+	}
+
+	/**
 	 * Slack's thread summary goes, whatever time it gives. A message that starts the same way stays.
 	 */
 	public function test_only_slack_wording_counts_as_a_thread_summary() {
@@ -249,6 +282,8 @@ class Test_Chatlog_Parser extends WP_UnitTestCase {
 			'https://example.com/',
 			"Lunch\n— 12:30",
 			"Doors open\n— 6:00 PM",
+			'00:01:01.000 --> 00:01:02.000',
+			"The caption file is broken.\n\n{$long}\n00:01:01.000 --> 00:01:02.000",
 			"[10:00 AM] Kickoff\n[11:00 AM] Review",
 			"Lunch — 12:30\nReview — 15:00",
 		);
@@ -294,9 +329,9 @@ class Test_Chatlog_Parser extends WP_UnitTestCase {
 			}
 		}
 
-		// Version 1.2.0 kept the dash on a name, and took second lines for names.
+		// Version 1.2.0 kept the dash on a name, and took second lines for names. "Speaker" stands for a caption without a name.
 		$names = array_map( static fn( $name ) => preg_replace( '~ —(?: Today at)?$~u', '', $name ), array_column( $before, 'speaker' ) );
-		$this->assertSame( array(), array_values( array_diff( array_column( $after, 'speaker' ), $names, array( 'Alice', 'Bob' ) ) ), "{$label}\nNew name" );
+		$this->assertSame( array(), array_values( array_diff( array_column( $after, 'speaker' ), $names, array( 'Alice', 'Bob', 'Speaker' ) ) ), "{$label}\nNew name" );
 	}
 
 	/**

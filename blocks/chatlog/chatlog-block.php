@@ -513,16 +513,16 @@ if ( ! function_exists( 'chatlog_parse_transcript' ) ) {
 		$text = preg_replace( '~(?<=\d)\xE2\x80\xAF(?=[AP]M\b)~', ' ', $text ) ?? $text;
 
 		// Discord can put the name, a label such as BOT, and "— Today at 9:30 AM" on separate lines. Join them.
-		// Without AM or PM, the space Discord puts before the dash tells it from a line of text such as "— 12:30".
+		// The space Discord puts before the dash tells it from a line of text such as "— 6:00 PM".
 		$discord_time = '(?:(?:Today|Yesterday) at )?((?:\d{2}/\d{2}/\d{4} )?\d{1,2}:\d{2}(?: [AP]M)?)';
-		$text         = preg_replace( '~^(.+)\R(?:(?:APP|BOT|OP)\R)?(?:[ \t]+|(?=.*[AP]M\s*$))— (?=' . $discord_time . '\s*$)~m', '$1 — ', $text ) ?? $text;
+		$text         = preg_replace( '~^(.+)\R(?:(?:APP|BOT|OP)\R)?[ \t]+— (?=' . $discord_time . '\s*$)~m', '$1 — ', $text ) ?? $text;
 
 		// Slack can put an APP label or a status emoji on a line between the name and the time. Drop that line.
 		$clock = '(?:Yesterday|Today|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)?\s*(?:at\s+)?(\d{1,2}:\d{2}\s*(?:AM|PM)?)';
 		$text  = preg_replace( '~^(?!.*\d:\d{2})(.+)\n[ \t]*(?:APP|:\w+(?:-\w+)*:)[ \t]*\n(?=[ \t]*(?i:' . $clock . ')[ \t]*$)~m', "$1\n", $text ) ?? $text;
 
-		// The time above a caption, such as "00:00:01.000 --> 00:00:05.000". The hours can be missing, and settings can follow.
-		$cue_time = '((?:\d{2,}:)?\d{2}:\d{2}[.,]\d{3})\s*-->\s*(?:\d{2,}:)?\d{2}:\d{2}[.,]\d{3}(?:\s.*)?';
+		// The time above a caption, such as "00:00:01.000 --> 00:00:05.000". The hours can be missing, settings can follow, and some files write "0:0:5.32".
+		$cue_time = '((?:\d+:)?\d{1,2}:\d{1,2}[.,]\d{1,3})\s*-->\s*(?:\d+:)?\d{1,2}:\d{1,2}[.,]\d{1,3}(?:\s.*)?';
 		// Caption files can hold notes and styles that players don't show, such as "NOTE Confidence: 0.91" from Teams.
 		if ( preg_match( '/^\s*WEBVTT\b/', $text ) ) {
 			$text = preg_replace( '~(?<=\n\n)(?:NOTE(?!\S).*|(?:STYLE|REGION)[ \t]*)(?:\n(?!' . $cue_time . ')[ \t]*\S.*)*$~m', '', $text ) ?? $text;
@@ -664,8 +664,8 @@ if ( ! function_exists( 'chatlog_parse_transcript' ) ) {
 				continue;
 			}
 
-			// Skip Slack's reply count and thread summary.
-			if ( '' === $plain && preg_match( '/^(?:\d+ ?(?i:repl(?:y|ies))|' . $last_reply . ')$/', $line ) ) {
+			// Below a message, skip Slack's reply count and thread summary.
+			if ( '' === $plain && $has_text && preg_match( '/^(?:\d+ ?(?i:repl(?:y|ies))|' . $last_reply . ')$/', $line ) ) {
 				continue;
 			}
 

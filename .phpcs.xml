@@ -13,6 +13,15 @@
     <exclude-pattern>*/blocks/post-format-block/*.min.asset.php</exclude-pattern>
     <exclude-pattern>*/tests/*</exclude-pattern>
 
+    <!-- Text needs this plugin's text domain, or WordPress.org can't translate it -->
+    <rule ref="WordPress.WP.I18n">
+        <properties>
+            <property name="text_domain" type="array">
+                <element value="post-formats-for-block-themes"/>
+            </property>
+        </properties>
+    </rule>
+
     <!-- Class files use class-{name}.php (without pfbt- prefix) — renaming would break all require calls -->
     <rule ref="WordPress.Files.FileName">
         <properties>

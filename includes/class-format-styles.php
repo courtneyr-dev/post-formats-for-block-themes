@@ -352,9 +352,9 @@ class PFBT_Format_Styles {
 
 		// Only for posts with format templates
 		if ( strpos( $template, 'single-format-' ) === 0 ) {
-			$format      = str_replace( 'single-format-', '', $template );
-			$format_name = ucfirst( $format );
-			return sprintf( '%s Format', $format_name );
+			$format = str_replace( 'single-format-', '', $template );
+			/* translators: %s: Post format name, such as Quote. */
+			return sprintf( __( '%s Format', 'post-formats-for-block-themes' ), get_post_format_string( $format ) );
 		}
 
 		return $title;
@@ -915,7 +915,7 @@ class PFBT_Format_Styles {
 		$template->slug           = $slug;
 		$template->source         = 'plugin';
 		$template->type           = $template_type;
-		$template->title          = ucfirst( str_replace( array( 'single-format-', '-' ), array( '', ' ' ), $slug ) ) . ' Format';
+		$template->title          = self::fix_template_display_name( $slug, $slug );
 		$template->status         = 'publish';
 		$template->has_theme_file = false;
 		$template->is_custom      = true;

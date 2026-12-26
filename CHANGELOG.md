@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Screen reader users can distinguish repeated Chat Log regions by name in the landmark list.
+- Format names in the Repair Tool's tables, and the plugin's template names in the Site Editor, follow the site's language. They were always in English.
 
 ## [1.2.0] - 2026-12-10
 

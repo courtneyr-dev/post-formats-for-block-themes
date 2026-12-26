@@ -94,10 +94,12 @@ function pfbt_register_template_types_early( $template_types ) {
 	foreach ( $format_types as $type ) {
 		if ( ! isset( $template_types[ $type ] ) ) {
 			$format                  = str_replace( 'single-format-', '', $type );
-			$format_name             = ucfirst( $format );
+			$format_name             = get_post_format_string( $format );
 			$template_types[ $type ] = array(
-				'title'       => sprintf( '%s Format', $format_name ),
-				'description' => sprintf( 'Displays posts with the %s post format', $format_name ),
+				/* translators: %s: Post format name, such as Quote. */
+				'title'       => sprintf( __( '%s Format', 'post-formats-for-block-themes' ), $format_name ),
+				/* translators: %s: Post format name, such as Quote. */
+				'description' => sprintf( __( 'Displays posts with the %s post format', 'post-formats-for-block-themes' ), $format_name ),
 			);
 		}
 	}

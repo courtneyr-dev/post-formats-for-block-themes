@@ -38,6 +38,13 @@ jobs:
       - name: Run PHPStan
         run: composer phpstan
 
+      - name: Check translatable text
+        # PHPCS checks text domains in PHP. This also reads JavaScript, and
+        # finds placeholders that translators get no note about.
+        run: |
+          bin/install-wp-cli.sh
+          composer i18n:check
+
   phpunit:
     name: PHPUnit (PHP ${{ matrix.php }} / WP ${{ matrix.wordpress }})
     runs-on: ubuntu-latest

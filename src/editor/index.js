@@ -123,6 +123,7 @@ const FormatChangeWatcher = () => {
 				const formatName = window.pfbtData.formats?.[currentFormat]?.name || currentFormat;
 				speak(
 					sprintf(
+						/* translators: %s: Post format name, such as Quote. */
 						__('Switched to %s format. Pattern inserted.', 'post-formats-for-block-themes'),
 						formatName
 					),

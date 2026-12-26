@@ -134,8 +134,8 @@ class PFBT_Abilities_Formats {
 					),
 				),
 				'execute_callback'    => array( $this, 'execute_detect_format' ),
-				'permission_callback' => function () {
-					return current_user_can( 'edit_posts' );
+				'permission_callback' => function ( $input = null ) {
+					return current_user_can( 'edit_posts' ) && pfbt_ability_can_use_post( $input, 'edit_post' );
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
@@ -266,8 +266,8 @@ class PFBT_Abilities_Formats {
 					),
 				),
 				'execute_callback'    => array( $this, 'execute_switch_format' ),
-				'permission_callback' => function () {
-					return current_user_can( 'edit_posts' );
+				'permission_callback' => function ( $input = null ) {
+					return current_user_can( 'edit_posts' ) && pfbt_ability_can_use_post( $input, 'edit_post' );
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
@@ -567,8 +567,8 @@ class PFBT_Abilities_Formats {
 				'description'         => __( 'Get the number of published posts for each post format.', 'post-formats-for-block-themes' ),
 				'category'            => PFBT_Abilities_Manager::CATEGORY_SLUG,
 				'input_schema'        => array(
-					'type'       => 'object',
-					'properties' => new stdClass(),
+					'type'    => 'object',
+					'default' => array(),
 				),
 				'output_schema'       => array(
 					'type'       => 'object',

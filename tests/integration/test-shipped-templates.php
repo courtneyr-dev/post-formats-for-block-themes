@@ -18,6 +18,7 @@ class Test_Shipped_Templates extends WP_UnitTestCase {
 	 */
 	const SINGLE = array(
 		'core/template-part'                => '~<header class="wp-block-template-part">.*<footer class="wp-block-template-part">~s',
+		'core/post-content'                 => '~<div [^>]*class="[^"]*wp-block-post-content[^"]*"[^>]*>\s*(?:<div[^>]*>\s*)*<p[^>]*>Body text</p>~',
 		'core/post-terms'                   => '~class="[^"]*wp-block-post-terms[^"]*"[^>]*>.*?<a [^>]*rel="tag">Field notes</a>~s',
 		'core/comments'                     => '~<div class="[^"]*wp-block-comments[ "]~',
 		'core/comments-title'               => '~<h2[^>]*class="[^"]*wp-block-comments-title[^"]*"[^>]*>3 responses to~',
@@ -137,7 +138,18 @@ class Test_Shipped_Templates extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Comments, their pagination and the post's terms show on single posts.
+	 * Fail when a file no longer has one of the listed blocks.
+	 *
+	 * @param array  $expected Patterns by block name.
+	 * @param string $markup   Block markup of the shipped file.
+	 * @param string $file     File name for messages.
+	 */
+	private function assert_has_every_block( $expected, $markup, $file ) {
+		$this->assertSame( array(), array_values( array_diff( array_keys( $expected ), $this->core_blocks( $markup ) ) ), "{$file} lost a block." );
+	}
+
+	/**
+	 * The post, its terms, comments and their pagination show on single posts.
 	 */
 	public function test_single_format_templates_show_comments_and_terms() {
 		update_option( 'page_comments', 1 );
@@ -147,8 +159,9 @@ class Test_Shipped_Templates extends WP_UnitTestCase {
 		update_option( 'thread_comments', 1 );
 		update_option( 'show_avatars', 1 );
 
-		$checked = array();
-		foreach ( glob( PFBT_PLUGIN_DIR . 'templates/single-format-*.html' ) as $file ) {
+		$files = glob( PFBT_PLUGIN_DIR . 'templates/single-format-*.html' );
+		$this->assertNotEmpty( $files );
+		foreach ( $files as $file ) {
 			$post_id = $this->create_post( str_replace( 'single-format-', '', basename( $file, '.html' ) ) );
 			foreach ( array( 1 => 'Ada One', 2 => 'Ada Two', 3 => 'Ada Three' ) as $day => $author ) {
 				self::factory()->comment->create(
@@ -163,14 +176,13 @@ class Test_Shipped_Templates extends WP_UnitTestCase {
 
 			$this->go_to( add_query_arg( 'cpage', 2, get_permalink( $post_id ) ) );
 			the_post();
-			$markup  = file_get_contents( $file );
-			$html    = do_blocks( $markup );
-			$checked = array_merge( $checked, $this->check_blocks( self::SINGLE, $markup, $html, basename( $file ) ) );
+			$markup = file_get_contents( $file );
+			$html   = do_blocks( $markup );
+			$this->assert_has_every_block( self::SINGLE, $markup, basename( $file ) );
+			$this->check_blocks( self::SINGLE, $markup, $html, basename( $file ) );
 
 			$this->assertStringNotContainsString( 'Comment number 1', $html, 'Page 2 shows a comment from page 1.' );
 		}
-
-		$this->assertSame( array(), array_diff( array_keys( self::SINGLE ), $checked ), 'No single template uses these blocks now. Remove them from the list.' );
 	}
 
 	/**
@@ -179,8 +191,9 @@ class Test_Shipped_Templates extends WP_UnitTestCase {
 	public function test_archive_templates_show_posts_and_pagination() {
 		update_option( 'posts_per_page', 1 );
 
-		$checked = array();
-		foreach ( glob( PFBT_PLUGIN_DIR . 'templates/v2/archive-post-format-*.html' ) as $file ) {
+		$files = glob( PFBT_PLUGIN_DIR . 'templates/v2/archive-post-format-*.html' );
+		$this->assertNotEmpty( $files );
+		foreach ( $files as $file ) {
 			$format = str_replace( 'archive-post-format-', '', basename( $file, '.html' ) );
 			foreach ( range( 1, 3 ) as $ignored ) {
 				$this->create_post( $format );
@@ -193,12 +206,11 @@ class Test_Shipped_Templates extends WP_UnitTestCase {
 			$expected['core/pattern'] = sprintf( $expected['core/pattern'], $format );
 			$markup                   = file_get_contents( $file );
 			$html                     = do_blocks( $markup );
-			$checked                  = array_merge( $checked, $this->check_blocks( $expected, $markup, $html, basename( $file ) ) );
+			$this->assert_has_every_block( $expected, $markup, basename( $file ) );
+			$this->check_blocks( $expected, $markup, $html, basename( $file ) );
 
 			$this->assertStringNotContainsString( 'No posts found in this format.', $html );
 		}
-
-		$this->assertSame( array(), array_diff( array_keys( self::ARCHIVE ), $checked ), 'No archive template uses these blocks now. Remove them from the list.' );
 	}
 
 	/**

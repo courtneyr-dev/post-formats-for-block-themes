@@ -19,7 +19,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -71,7 +71,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -113,10 +113,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Checkout Post Kinds
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           repository: courtneyr-dev/post-kinds-for-indieweb
           ref: v1.9.1
@@ -160,17 +160,17 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Checkout Post Kinds
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           repository: courtneyr-dev/post-kinds-for-indieweb
           ref: v1.9.1
           path: post-kinds-for-indieweb
 
       - name: Checkout Daymark 0.23.0
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           repository: jeffpaul/daymark
           ref: 2391a7629bee47dba82aab73b530e0ec03e444a0
@@ -203,7 +203,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -252,7 +252,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -302,7 +302,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -347,7 +347,7 @@ jobs:
       php: ${{ steps.read.outputs.php }}
       wp: ${{ steps.read.outputs.wp }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Read Requires PHP and Requires at least from post-formats-for-block-themes.php
@@ -386,7 +386,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 

@@ -2,11 +2,9 @@
 /**
  * Unit tests for object-level authorization on post-bound abilities
  *
- * A permission_callback registered with wp_register_ability() only proves
- * the caller holds some sitewide capability; it says nothing about the
- * specific post the caller supplied as input. These tests confirm the
- * shared pfbt_ability_post_or_error() guard closes that gap on every
- * post-bound execute callback.
+ * These tests call the execute callbacks directly, as PHP code can, and
+ * confirm the shared pfbt_ability_post_or_error() guard still checks the
+ * specific post when no permission_callback ran first.
  *
  * @package PostFormatsBlockThemes
  * @since 1.1.7
@@ -368,15 +366,8 @@ class Test_Abilities_Object_Auth extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The full round trip through the Abilities API — wp_get_ability()
-	 * then ->execute(), rather than calling the execute_* method on the
-	 * provider class directly — must still surface this plugin's own
-	 * pfbt_forbidden error, not get swallowed into the framework's
-	 * generic ability_invalid_permissions. WP_Ability::execute() only
-	 * substitutes that generic error when check_permissions() itself
-	 * (the ability-level permission_callback) denies; a WP_Error
-	 * returned by the execute_callback — which is where this guard
-	 * runs — passes straight through unchanged.
+	 * Through wp_get_ability(), the refusal comes from the permission callback,
+	 * so it is core's own error and the execute callback never runs.
 	 */
 	public function test_mf2_markup_ability_denies_subscriber_on_private_post_via_wp_get_ability() {
 		if ( ! function_exists( 'wp_get_ability' ) ) {
@@ -399,10 +390,11 @@ class Test_Abilities_Object_Auth extends WP_UnitTestCase {
 		);
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
 
+		$this->assertFalse( $ability->check_permissions( array( 'post_id' => $private ) ) );
+
 		$result = $ability->execute( array( 'post_id' => $private ) );
 
 		$this->assertInstanceOf( 'WP_Error', $result );
-		$this->assertSame( 'pfbt_forbidden', $result->get_error_code() );
-		$this->assertSame( 403, $result->get_error_data()['status'] );
+		$this->assertSame( 'ability_invalid_permissions', $result->get_error_code() );
 	}
 }

@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Settings → Post Formats shows "Settings saved." once. WordPress prints notices on every page under Settings, and the plugin printed them again.
 - An ability run on a post you can't read or edit is now refused by its permission check, before it runs. `set-post-format`, `switch-format`, `detect-format`, `mf2-validate`, `posse-prepare`, `get-post-format` and `mf2-markup` used to pass that check and refuse later, with an error code of their own. PHP callers now get `ability_invalid_permissions` and REST clients get `rest_ability_cannot_execute` with a 403.
+- `list-formats` and `get-format-template` read `false` in a REST request as false. On WordPress 7.1 and earlier, `include_templates=false`, `include_counts=false` and `include_content=false` used to count as true.
 - The `posse-targets` and `get-format-stats` input schemas no longer have an empty `properties` list, which strict MCP clients reject.
 - Format names in the Repair Tool's tables, and the plugin's template names in the Site Editor, follow the site's language. They were always in English.
 - Screen reader users can distinguish repeated Chat Log regions by name in the landmark list.

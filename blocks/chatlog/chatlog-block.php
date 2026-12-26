@@ -498,16 +498,26 @@ if ( ! function_exists( 'chatlog_parse_transcript' ) ) {
 		}
 
 		$messages        = array();
-		$lines           = explode( "\n", $raw_transcript );
 		$current_message = null;
 		$last_username   = null;
 
+		// Drop closing caption tags, blank lines, and the dash Discord puts between a name and a time.
+		$lines = array_values(
+			array_filter(
+				array_map( 'trim', explode( "\n", str_ireplace( '</v>', '', $raw_transcript ) ) ),
+				static function ( $line ) {
+					return '' !== $line && '—' !== $line;
+				}
+			)
+		);
+
+		// A line that holds only a time, such as "9:30 AM" or "Yesterday at 9:30 AM".
+		$time_line = '/^(?:Yesterday|Today|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)?\s*(?:at\s+)?(\d{1,2}:\d{2}\s*(?:AM|PM)?)$/i';
+		// The same with a Slack status emoji first, such as ":flag-ie:  3:45 AM".
+		$emoji_time_line = '/^:\w+(?:-\w+)*:\s+(\d{1,2}:\d{2}\s*(?:AM|PM)?)$/i';
+
 		// Detect format and parse accordingly.
 		foreach ( $lines as $line_index => $line ) {
-			$line = trim( $line );
-			if ( empty( $line ) ) {
-				continue;
-			}
 			// Skip WEBVTT header.
 			if ( 'WEBVTT' === $line || preg_match( '/^WEBVTT\s/', $line ) ) {
 				continue;
@@ -610,18 +620,18 @@ if ( ! function_exists( 'chatlog_parse_transcript' ) ) {
 				continue;
 			}
 
-			// Skip "Posted using" lines.
-			if ( preg_match( '/^Posted using/', $line ) ) {
+			// Skip "Posted using" lines and Slack's thread link.
+			if ( preg_match( '/^(?:Posted using|View thread$)/', $line ) ) {
 				continue;
 			}
 
 			// Skip lines that are ONLY emoji shortcodes with optional "Last reply" text.
-			if ( preg_match( '/^(?::\w+(?:-\w+)*:|\+\d+)\s*(?:Last reply)?/i', $line ) && ! preg_match( '/\d{1,2}:\d{2}\s*(?:AM|PM)/i', $line ) ) {
+			if ( preg_match( '/^(?::\w+(?:-\w+)*:|\+\d+)\s*(?:Last reply.*)?$/i', $line ) && ! preg_match( '/\d{1,2}:\d{2}\s*(?:AM|PM)/i', $line ) ) {
 				continue;
 			}
 
 			// Slack format: emoji + timestamp on same line (e.g., ":flag-ie:  3:45 AM").
-			if ( preg_match( '/^:\w+(?:-\w+)*:\s+(\d{1,2}:\d{2}\s*(?:AM|PM|am|pm)?)$/i', $line, $matches ) ) {
+			if ( preg_match( $emoji_time_line, $line, $matches ) ) {
 				// Save previous message if exists.
 				if ( null !== $current_message ) {
 					$current_message['body'] = chatlog_replace_emoji( $current_message['body'] );
@@ -643,7 +653,7 @@ if ( ! function_exists( 'chatlog_parse_transcript' ) ) {
 
 			// Slack format with relative dates or just time.
 			// Handles: "Yesterday at 3:45 PM", "3:45 PM", "3:45" (sequential messages from same user).
-			if ( preg_match( '/^(?:Yesterday|Today|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)?\s*(?:at\s+)?(\d{1,2}:\d{2})\s*(?:AM|PM|am|pm)?$/i', $line, $matches ) ) {
+			if ( preg_match( $time_line, $line, $matches ) ) {
 				// This is a timestamp line.
 				// Save previous message if exists.
 				if ( null !== $current_message ) {
@@ -665,15 +675,37 @@ if ( ! function_exists( 'chatlog_parse_transcript' ) ) {
 				continue;
 			}
 
-			// Check if this line looks like a username (before timestamp).
-			// Only detect usernames when we're NOT already collecting a message body.
+			// A username is a short line with a time on the next line. Any other
+			// line belongs to the message, so a message can have several lines.
 			// Usernames don't start with : (emoji), digits, +, or contain timestamps.
+			$next_line = $lines[ $line_index + 1 ] ?? '';
 			if ( ( null === $current_message || ! empty( $current_message['body'] ) ) && strlen( $line ) < 80 &&
+				( preg_match( $time_line, $next_line ) || preg_match( $emoji_time_line, $next_line ) ) &&
 				! preg_match( '/^[:\d\+]/', $line ) &&
 				! preg_match( '/\d{1,2}:\d{2}\s*(?:AM|PM)/i', $line ) &&
 				! preg_match( '/^https?:\/\//', $line ) ) {
 				// Could be a username - save it.
 				$last_username = $line;
+				continue;
+			}
+
+			// Teams: "[9:30 AM] Name" or "[1/16 9:30 AM] Name", with the message below.
+			// Discord: "Name — 9:30 AM", "Name — Today at 9:30 AM" or "Name — 1/16/2024 9:30 AM".
+			if ( preg_match( '/^\[(?:[\d\/.-]+,?\s+|(?:Yesterday|Today|[a-z]+day)\s+(?:at\s+)?)?(?<time>\d{1,2}:\d{2}\s*(?:AM|PM)?)\]\s*(?<name>[^:]{1,80})$/i', $line, $matches ) ||
+				preg_match( '/^(?<name>.{1,80}?)\s+—\s+(?:[\d\/.-]+,?\s+|(?:Yesterday|Today)\s+at\s+)?(?<time>\d{1,2}:\d{2}\s*(?:AM|PM)?)$/iu', $line, $matches ) ) {
+				if ( null !== $current_message ) {
+					$current_message['body'] = chatlog_replace_emoji( $current_message['body'] );
+					$messages[]              = $current_message;
+				}
+
+				$last_username   = trim( $matches['name'] );
+				$current_message = array(
+					'speaker'   => $last_username,
+					'timestamp' => trim( $matches['time'] ),
+					'body'      => '',
+					'type'      => 'message',
+					'is_thread' => false,
+				);
 				continue;
 			}
 
@@ -689,8 +721,9 @@ if ( ! function_exists( 'chatlog_parse_transcript' ) ) {
 					$messages[]              = $current_message;
 				}
 
+				$last_username   = trim( $matches[1] );
 				$current_message = array(
-					'speaker'   => trim( $matches[1] ),
+					'speaker'   => $last_username,
 					'timestamp' => trim( $matches[2] ),
 					'body'      => '',
 					'type'      => 'message',

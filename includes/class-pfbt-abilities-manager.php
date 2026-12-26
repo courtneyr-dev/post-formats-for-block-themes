@@ -154,7 +154,7 @@ class PFBT_Abilities_Manager {
 	 * @return array Modified arguments.
 	 */
 	public static function filter_ability_args( $args, $name ) {
-		if ( ! is_array( $args ) || ! in_array( $name, self::MCP_PUBLIC_ABILITIES, true ) ) {
+		if ( ! in_array( $name, self::MCP_PUBLIC_ABILITIES, true ) ) {
 			return $args;
 		}
 
@@ -212,11 +212,6 @@ class PFBT_Abilities_Manager {
 		// Register MCP abilities if enabled.
 		if ( PFBT_Feature_Flags::has_mcp() ) {
 			$this->register_mcp_abilities();
-		}
-
-		// Register ActivityPub abilities if available.
-		if ( PFBT_Feature_Flags::has_activitypub() ) {
-			$this->register_activitypub_abilities();
 		}
 
 		/**
@@ -289,16 +284,6 @@ class PFBT_Abilities_Manager {
 		$provider               = PFBT_MCP_Abilities::instance();
 		$this->providers['mcp'] = $provider;
 		$provider->register();
-	}
-
-	/**
-	 * Register ActivityPub abilities
-	 *
-	 * @since 1.2.0
-	 */
-	private function register_activitypub_abilities() {
-		// ActivityPub abilities will be added in Phase 4.
-		// Placeholder for future implementation.
 	}
 
 	/**

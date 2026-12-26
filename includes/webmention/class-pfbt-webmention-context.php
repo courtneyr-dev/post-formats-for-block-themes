@@ -173,7 +173,7 @@ class PFBT_Webmention_Context {
 	 * @return array Context configuration.
 	 */
 	public function get_context( $format ) {
-		if ( empty( $format ) || false === $format ) {
+		if ( empty( $format ) ) {
 			$format = 'standard';
 		}
 

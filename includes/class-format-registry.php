@@ -211,7 +211,7 @@ class PFBT_Format_Registry {
 		$instance = self::instance();
 
 		// Treat false/empty as 'standard'.
-		if ( ! $format_slug || false === $format_slug ) {
+		if ( ! $format_slug ) {
 			$format_slug = 'standard';
 		}
 

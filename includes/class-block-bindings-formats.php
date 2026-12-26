@@ -149,7 +149,7 @@ class PFBT_Block_Bindings_Formats {
 				 *
 				 * @since 2.0.0
 				 */
-				if ( ! $format || 'standard' === $format ) {
+				if ( 'standard' === $format ) {
 					return '';
 				}
 
@@ -221,12 +221,12 @@ class PFBT_Block_Bindings_Formats {
 				 *
 				 * @since 2.0.0
 				 */
-				if ( ! $format || 'standard' === $format ) {
+				if ( 'standard' === $format ) {
 					return '';
 				}
 
 				$term = get_term_by( 'slug', 'post-format-' . $format, 'post_format' );
-				if ( ! $term || is_wp_error( $term ) ) {
+				if ( ! $term ) {
 					return '';
 				}
 

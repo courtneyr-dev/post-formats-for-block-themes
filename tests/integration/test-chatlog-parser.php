@@ -74,15 +74,7 @@ class Test_Chatlog_Parser extends WP_UnitTestCase {
 	/**
 	 * One conversation in each layout. The names and words are made up.
 	 *
-	 * The Discord and Teams layouts copy these public examples:
-	 *
-	 * - Discord, July 2026: https://github.com/osaurus-ai/osaurus/blob/01de80e639306873e013e6285da1bc44b30a13d8/docs/evidence/computer-use-2026-07-22/applescript16-user-report.txt
-	 * - Discord, 12-hour date: https://github.com/landy8697/open-scioly-fermi/blob/5c80fc0f26c26fae111b2797479fc874f7c96521/test_parser/misc/daily_fermi_raw_data.txt
-	 * - Discord, 24-hour date: https://github.com/NP558565/100devs/blob/2aa791e2fc957a7b66eeed73a815bd158163e343/class69/info.txt
-	 * - Teams chat, before August 2024: https://learn.microsoft.com/en-us/answers/questions/4425081/microsoft-teams-copying-name-timestamp-and-message
-	 * - Teams chat, time only: https://github.com/tonybutzer/the_handbook/blob/30cca7a01860c92d1cbede1433da95475ff91bff/docs/_sources/00weekbyweek.md.txt
-	 * - Teams chat, zero-width space: https://github.com/BhanuBuddha18/Codes/blob/9143116bdc19ac832c10b17d8a74ceacbc4d18d5/Azure%20PS%20Setup%20cmd.txt
-	 * - Teams meeting transcript: https://learn.microsoft.com/en-us/graph/api/calltranscript-get?view=graph-rest-1.0
+	 * The Discord and Teams layouts follow public pastes from 2022 to 2026.
 	 *
 	 * @return array[]
 	 */
@@ -117,6 +109,7 @@ class Test_Chatlog_Parser extends WP_UnitTestCase {
 			'Teams meeting, IDs'      => array( "WEBVTT\n\n0b4a7d0f-1c2d-4e3f-8a9b-0c1d2e3f4a5b/14-0\n00:00:16.246 --> 00:00:17.726\n<v Alice Smith>Hello there\nHow are you?</v>\n\nfb4a7d0f-1c2d-4e3f-8a9b-0c1d2e3f4a5b/21-1\n00:00:18.000 --> 00:00:19.200\n<v Bob>Fine, thanks</v>", '00:00:16.246', '00:00:18.000' ),
 			'Teams meeting, notes'    => array( "\u{FEFF}WEBVTT\r\n\r\nNOTE duration:\"00:05:06\"\r\n\r\nNOTE Confidence: 0.91\r\n\r\nfb4a7d0f-1c2d-4e3f-8a9b-0c1d2e3f4a5b\r\n00:00:16.246 --> 00:00:17.726\r\n<v Alice Smith>Hello there\r\nHow are you?</v>\r\n\r\nNOTE Confidence: 0.87\r\n\r\n0b4a7d0f-1c2d-4e3f-8a9b-0c1d2e3f4a5b\r\n00:00:18.000 --> 00:00:19.200\r\n<v Bob>Fine, thanks</v>", '00:00:16.246', '00:00:18.000' ),
 			'Captions, no hours'      => array( "WEBVTT\n\n00:16.246 --> 00:17.726 align:start\n<v Alice Smith>Hello there\nHow are you?\n\n00:18.000 --> 00:19.200\n<v Bob>Fine, thanks", '00:16.246', '00:18.000' ),
+			'Captions, short times'   => array( "WEBVTT\n\nfb4a7d0f-1c2d-4e3f-8a9b-0c1d2e3f4a5b\n0:0:5.320 --> 0:0:12.40\n<v Alice Smith>Hello there\nHow are you?</v>\n\nab4a7d0f-1c2d-4e3f-8a9b-0c1d2e3f4a5b\n0:0:13.5 --> 0:1:2.0\n<v Bob>Fine, thanks</v>", '0:0:5.320', '0:0:13.5' ),
 			'Captions, name above'    => array( "Alice Smith\n00:00:16.246 --> 00:00:17.726{$a}\nBob\n00:00:18.000 --> 00:00:19.200{$b}", '00:00:16.246', '00:00:18.000' ),
 			'WhatsApp'                => array( "[01/16/2024, 09:30:00] Alice Smith: Hello there\nHow are you?\n[01/16/2024, 09:32:00] Bob: Fine, thanks", '01/16/2024, 09:30:00', '01/16/2024, 09:32:00' ),
 			'Descript'                => array( "Alice Smith (00:00:16): Hello there\nHow are you?\n\nBob (00:00:18): Fine, thanks", '00:00:16', '00:00:18' ),
@@ -147,7 +140,7 @@ class Test_Chatlog_Parser extends WP_UnitTestCase {
 	 * A message that is only a Slack label, a number or an emoji still shows.
 	 */
 	public function test_one_word_messages_show() {
-		foreach ( array( 'Today', 'New', 'View thread', '42', '0', '+1', '👋' ) as $message ) {
+		foreach ( array( 'Today', 'New', 'View thread', '3 replies', 'Last reply 2 days ago', 'Last reply on Friday', '42', '0', '+1', '👋' ) as $message ) {
 			$this->assertSame(
 				array( "Alice|9:30 AM|{$message}", 'Bob|9:32 AM|Hi' ),
 				$this->parse( "Alice  9:30 AM\n{$message}\nBob  9:32 AM\nHi" )
@@ -225,6 +218,8 @@ class Test_Chatlog_Parser extends WP_UnitTestCase {
 			$long,
 			'Last reply from the vendor was on Tuesday, so I will chase them.',
 			"Last reply from the vendor: {$long}",
+			'Last reply 2 days ago',
+			'Last reply on Friday',
 			'Lunch — 12:30',
 			'Lunch — 12:30 PM',
 			'Lunch — Today at 12:30',
@@ -253,6 +248,7 @@ class Test_Chatlog_Parser extends WP_UnitTestCase {
 			':tada: Shipped',
 			'https://example.com/',
 			"Lunch\n— 12:30",
+			"Doors open\n— 6:00 PM",
 			"[10:00 AM] Kickoff\n[11:00 AM] Review",
 			"Lunch — 12:30\nReview — 15:00",
 		);

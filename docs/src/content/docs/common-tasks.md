@@ -22,7 +22,7 @@ Step-by-step instructions for the everyday things you'll do with Post Formats fo
 ## Publish a chat transcript
 
 1. Create a new post and choose the **Chat** format (or insert the **Chat Log** block into any post).
-2. Paste your transcript into the block. Slack, Discord, Teams, Telegram, WhatsApp, and Signal are supported. The block auto-detects the platform and shows what it detected (for example "Detected: WhatsApp"). Teams stopped copying names and times with a chat in August 2024. For a Teams meeting, download the transcript as a `.vtt` file and paste its text.
+2. Paste your transcript into the block. Slack, Discord, Teams, WhatsApp, and Signal are supported. The block auto-detects the platform and shows what it detected (for example "Detected: WhatsApp"). Teams stopped copying names and times with a chat in August 2024. For a Teams meeting, download the transcript as a `.vtt` file and paste its text.
 3. Adjust display settings in the block sidebar: platform, display style, avatars, timestamps and their format, thread collapsing, and participant list.
 4. Publish. The transcript renders as an accessible, threaded conversation.
 

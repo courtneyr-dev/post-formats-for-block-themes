@@ -48,3 +48,5 @@ The plugin enqueues one frontend stylesheet of structural tokens, wrapped in a C
 ## What happens if I deactivate or uninstall it?
 
 Your posts and their formats remain — formats are stored in core WordPress taxonomy. The plugin's editor tooling, patterns, blocks, and templates stop being available; posts using the Chat Log or format blocks will show them as missing blocks in the editor. On deactivation the plugin cleans up its transients.
+
+Deleting the plugin also removes its settings and working notes. It keeps the links you typed for Link posts, the synced patterns your posts may embed, and the notes that protect a format or template you chose. [What uninstall removes](/post-formats-for-block-themes/privacy-and-data/#what-uninstall-removes) lists each one.

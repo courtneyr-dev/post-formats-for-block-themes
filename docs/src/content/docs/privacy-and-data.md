@@ -25,14 +25,30 @@ The [IndieWeb](https://indieweb.org/), [ActivityPub](https://wordpress.org/plugi
 - `_pfbt_link_url` — the link-format URL (exposed via the REST API with sanitization and permission checks).
 - `_pfbt_format_manual` — records that a format was chosen manually, so auto-detection won't override it.
 - `_pfbt_format_repaired` — records a Repair Tool fix.
-- Format-detector keys recording the detected and applied format.
+- `_pfbt_format_detected` and `_pfbt_format_applied` — the format the detector found, and whether it set it.
+- `_pfbt_format_repair_undo` — what the Repair Tool's Undo needs for the last fix.
+- `_pfpu_post_format` — which format a synced pattern belongs to. This one is on the pattern, not on a post.
 - `_pfbt_manual_template` / `_pfbt_manual_template_slug` — manual template choices.
 
 None of this is visitor data; it describes the post itself.
 
 ## Transients
 
-`pfbt_bookmark_card_available`, `pfbt_chatlog_block_available`, and `pfbt_patterns_registered` cache availability checks. All are deleted on deactivation.
+`pfbt_bookmark_card_available`, `pfbt_chatlog_block_available`, and `pfbt_patterns_registered` cache availability checks. All are deleted on deactivation. `pfbt_repair_message` holds the Repair Tool's last notice until you see it.
+
+## What uninstall removes
+
+Deleting the plugin from the Plugins screen removes, on every site in a network:
+
+- All the options and transients on this page.
+- `_pfbt_format_detected`, `_pfbt_format_repaired`, `_pfbt_format_repair_undo`, and `_pfpu_post_format`.
+
+It keeps:
+
+- Your posts, their formats, and their templates.
+- `_pfbt_link_url`, because you typed it.
+- The synced patterns and their Post formats category. Posts embed a synced pattern by ID, so removing one would leave a gap in those posts. Delete them under Patterns if you don't use them.
+- `_pfbt_format_manual`, `_pfbt_format_applied`, `_pfbt_manual_template`, and `_pfbt_manual_template_slug`. If you install the plugin again, these stop it from changing a format or template you chose.
 
 ## User data
 

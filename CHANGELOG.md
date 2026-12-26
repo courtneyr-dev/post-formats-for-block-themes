@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Deleting the plugin removes its options, transients and working notes from every site in a network. It keeps post formats, templates, typed links, synced patterns, and the post meta that stops a reinstalled plugin from changing a format or template someone chose. Before this, `pfbt_activated_time` and other settings stayed in the database.
+
 ### Fixed
 
 - Screen reader users can distinguish repeated Chat Log regions by name in the landmark list.

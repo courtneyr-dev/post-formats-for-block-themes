@@ -589,7 +589,11 @@ if ( ! function_exists( 'chatlog_parse_transcript' ) ) {
 			// The line above a caption's time is its ID: a number, or in Teams a code such as "fb4a7d0f-…/14-0".
 			if ( ! $is_cue && preg_match( '/^' . $cue_time . '$/', $next_line ) ) {
 				$is_code = preg_match( '~^(?:\d+|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?:/\S+)?)$~i', $line );
-				if ( $is_code || null === $current_message || ( $has_text && $after_gap[ $line_index ] ) ) {
+				// Any other line is an ID only at the start or after a blank line in a caption file, and only without a time or a voice tag of its own.
+				// Version 1.2.0 showed lines of 80 characters or more, so those stay too.
+				$is_name = ! preg_match( '/\d:\d{2}|^<v\s/i', $line ) &&
+					( null === $current_message || ( 'captions' === $plain && $has_text && $after_gap[ $line_index ] && strlen( $line ) < 80 ) );
+				if ( $is_code || $is_name ) {
 					// Some people type a name there.
 					if ( ! $is_code && strlen( $line ) < 80 && preg_match( '/^[^\d:+][^:]*$/', $line ) ) {
 						$last_username = $line;

@@ -1,7 +1,8 @@
 name: Dependabot auto-merge
 
 # Merges a Dependabot pull request once every check on it passes, but only when everything in it is
-# a development-only patch or minor update. Anything else waits for a person.
+# a patch or minor update to a test or lint tool named in TOOLS. Anything else waits for a person,
+# build tools above all: they are development packages too, but they write the files this ships.
 #
 # It waits for the checks itself instead of using GitHub's auto-merge. Auto-merge looks only at
 # required checks, and merges at once in a repository that has none.
@@ -36,14 +37,23 @@ jobs:
         env:
           UPDATES: ${{ steps.metadata.outputs.updated-dependencies-json }}
           COMMITS: ${{ github.event.pull_request.commits }}
+          TOOLS: >-
+            ^(@axe-core/playwright|@playwright/test|playwright|axe-core|axe-playwright
+            |@testing-library/[a-z-]+|@guidepup/virtual-screen-reader|@msw/playwright|msw|vitest|happy-dom|fake-indexeddb
+            |jest|jest-environment-jsdom|babel-jest|@lhci/cli|@wp-playground/cli
+            |@wordpress/(env|jest-preset-default|stylelint-config)
+            |eslint|@eslint/js|eslint-plugin-[a-z-]+|typescript-eslint|prettier|stylelint|stylelint-scss|husky|lint-staged
+            |phpunit/phpunit|yoast/phpunit-polyfills|10up/wp_mock|phpstan/phpstan|szepeviktor/phpstan-wordpress
+            |squizlabs/php_codesniffer|dealerdirect/phpcodesniffer-composer-installer|wp-coding-standards/wpcs
+            |phpcsstandards/(phpcsextra|phpcsutils)|phpcompatibility/phpcompatibility-wp)$
         run: |
           # The action above checks the first commit only, so a second one is not Dependabot's word.
           if [ "$COMMITS" != 1 ]; then
             echo "::notice::Left for a person: the pull request has $COMMITS commits, not 1."
-          elif jq -e 'length > 0 and all(.[]; .dependencyType == "direct:development" and (.updateType == "version-update:semver-patch" or .updateType == "version-update:semver-minor"))' <<< "$UPDATES" > /dev/null; then
+          elif jq -e --arg tools "${TOOLS// /}" 'length > 0 and all(.[]; .dependencyType == "direct:development" and (.dependencyName | test($tools)) and (.updateType == "version-update:semver-patch" or .updateType == "version-update:semver-minor"))' <<< "$UPDATES" > /dev/null; then
             echo "safe=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::Left for a person: not every update is a development-only patch or minor."
+            echo "::notice::Left for a person: not every update is a patch or minor to a named test or lint tool."
           fi
 
       - name: Wait for every check, then merge

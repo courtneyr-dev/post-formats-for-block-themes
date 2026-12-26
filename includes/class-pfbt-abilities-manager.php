@@ -51,6 +51,21 @@ class PFBT_Abilities_Manager {
 	const CATEGORY_SLUG = 'post-formats';
 
 	/**
+	 * Annotations for an ability that changes nothing on the site.
+	 *
+	 * Core runs a readonly ability over GET, and AI clients use the annotation to
+	 * decide whether to ask a person first.
+	 *
+	 * @since 1.2.1
+	 * @var array<string, bool>
+	 */
+	const READ_ANNOTATIONS = array(
+		'readonly'    => true,
+		'destructive' => false,
+		'idempotent'  => true,
+	);
+
+	/**
 	 * Read abilities exposed on the MCP Adapter's default server.
 	 *
 	 * None of these writes posts or meta or makes an outbound request;

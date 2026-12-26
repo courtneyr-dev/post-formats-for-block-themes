@@ -38,7 +38,7 @@
                 }
             }
         },
-        "readonly": null,
+        "readonly": true,
         "show_in_rest": false,
         "mcp_public": true,
         "mcp_type": null
@@ -106,7 +106,7 @@
                 }
             }
         },
-        "readonly": null,
+        "readonly": true,
         "show_in_rest": false,
         "mcp_public": true,
         "mcp_type": null
@@ -114,7 +114,7 @@
     "post-formats/get-format-stats": {
         "input_schema": {
             "type": "object",
-            "properties": {}
+            "default": []
         },
         "output_schema": {
             "type": "object",
@@ -183,7 +183,7 @@
                 }
             }
         },
-        "readonly": null,
+        "readonly": true,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null
@@ -221,7 +221,7 @@
                 }
             }
         },
-        "readonly": null,
+        "readonly": true,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null
@@ -229,6 +229,7 @@
     "post-formats/list-formats": {
         "input_schema": {
             "type": "object",
+            "default": [],
             "properties": {
                 "include_templates": {
                     "type": "boolean",
@@ -281,7 +282,7 @@
                 }
             }
         },
-        "readonly": null,
+        "readonly": true,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null
@@ -316,7 +317,7 @@
                 }
             }
         },
-        "readonly": null,
+        "readonly": true,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null
@@ -351,7 +352,7 @@
                 }
             }
         },
-        "readonly": null,
+        "readonly": true,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null
@@ -404,7 +405,7 @@
                 }
             }
         },
-        "readonly": null,
+        "readonly": true,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null
@@ -412,7 +413,7 @@
     "post-formats/posse-targets": {
         "input_schema": {
             "type": "object",
-            "properties": []
+            "default": []
         },
         "output_schema": {
             "type": "object",
@@ -439,7 +440,7 @@
                 }
             }
         },
-        "readonly": null,
+        "readonly": true,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null
@@ -539,7 +540,7 @@
                 }
             }
         },
-        "readonly": null,
+        "readonly": true,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null
@@ -649,7 +650,7 @@
                 }
             }
         },
-        "readonly": null,
+        "readonly": true,
         "show_in_rest": false,
         "mcp_public": true,
         "mcp_type": null
@@ -752,7 +753,7 @@
                 }
             }
         },
-        "readonly": null,
+        "readonly": true,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null
@@ -819,7 +820,7 @@
                 }
             }
         },
-        "readonly": null,
+        "readonly": true,
         "show_in_rest": false,
         "mcp_public": true,
         "mcp_type": null
@@ -866,7 +867,7 @@
                 }
             }
         },
-        "readonly": null,
+        "readonly": true,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null

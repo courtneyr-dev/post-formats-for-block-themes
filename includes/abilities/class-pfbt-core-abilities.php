@@ -97,6 +97,7 @@ class PFBT_Core_Abilities {
 				'category'            => PFBT_Abilities_Manager::CATEGORY_SLUG,
 				'input_schema'        => array(
 					'type'       => 'object',
+					'default'    => array(),
 					'properties' => array(
 						'include_templates' => array(
 							'type'        => 'boolean',
@@ -141,6 +142,7 @@ class PFBT_Core_Abilities {
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
+					'annotations'  => PFBT_Abilities_Manager::READ_ANNOTATIONS,
 				),
 			)
 		);
@@ -234,6 +236,7 @@ class PFBT_Core_Abilities {
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
+					'annotations'  => PFBT_Abilities_Manager::READ_ANNOTATIONS,
 				),
 			)
 		);
@@ -322,6 +325,7 @@ class PFBT_Core_Abilities {
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
+					'annotations'  => PFBT_Abilities_Manager::READ_ANNOTATIONS,
 				),
 			)
 		);
@@ -455,8 +459,8 @@ class PFBT_Core_Abilities {
 					),
 				),
 				'execute_callback'    => array( $this, 'execute_set_post_format' ),
-				'permission_callback' => function () {
-					return current_user_can( 'edit_posts' );
+				'permission_callback' => function ( $input = null ) {
+					return current_user_can( 'edit_posts' ) && pfbt_ability_can_use_post( $input, 'edit_post' );
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
@@ -567,11 +571,12 @@ class PFBT_Core_Abilities {
 					),
 				),
 				'execute_callback'    => array( $this, 'execute_get_post_format' ),
-				'permission_callback' => function () {
-					return current_user_can( 'read' );
+				'permission_callback' => function ( $input = null ) {
+					return current_user_can( 'read' ) && pfbt_ability_can_use_post( $input, 'read_post' );
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
+					'annotations'  => PFBT_Abilities_Manager::READ_ANNOTATIONS,
 				),
 			)
 		);
@@ -663,6 +668,7 @@ class PFBT_Core_Abilities {
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
+					'annotations'  => PFBT_Abilities_Manager::READ_ANNOTATIONS,
 				),
 			)
 		);

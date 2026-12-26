@@ -39,6 +39,7 @@
             }
         },
         "readonly": true,
+        "open_world": false,
         "show_in_rest": false,
         "mcp_public": true,
         "mcp_type": null
@@ -71,6 +72,7 @@
             }
         },
         "readonly": true,
+        "open_world": false,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": "tool"
@@ -107,6 +109,7 @@
             }
         },
         "readonly": true,
+        "open_world": false,
         "show_in_rest": false,
         "mcp_public": true,
         "mcp_type": null
@@ -129,6 +132,7 @@
             }
         },
         "readonly": true,
+        "open_world": false,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": "resource"
@@ -184,6 +188,7 @@
             }
         },
         "readonly": true,
+        "open_world": false,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null
@@ -222,6 +227,7 @@
             }
         },
         "readonly": true,
+        "open_world": false,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null
@@ -283,6 +289,7 @@
             }
         },
         "readonly": true,
+        "open_world": false,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null
@@ -318,6 +325,7 @@
             }
         },
         "readonly": true,
+        "open_world": true,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null
@@ -353,6 +361,7 @@
             }
         },
         "readonly": true,
+        "open_world": true,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null
@@ -406,6 +415,7 @@
             }
         },
         "readonly": true,
+        "open_world": false,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null
@@ -441,6 +451,7 @@
             }
         },
         "readonly": true,
+        "open_world": false,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null
@@ -499,6 +510,7 @@
             }
         },
         "readonly": null,
+        "open_world": false,
         "show_in_rest": true,
         "mcp_public": false,
         "mcp_type": "tool"
@@ -541,6 +553,7 @@
             }
         },
         "readonly": true,
+        "open_world": false,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null
@@ -593,6 +606,7 @@
             }
         },
         "readonly": null,
+        "open_world": false,
         "show_in_rest": true,
         "mcp_public": null,
         "mcp_type": null
@@ -651,6 +665,7 @@
             }
         },
         "readonly": true,
+        "open_world": false,
         "show_in_rest": false,
         "mcp_public": true,
         "mcp_type": null
@@ -699,6 +714,7 @@
             }
         },
         "readonly": null,
+        "open_world": false,
         "show_in_rest": true,
         "mcp_public": false,
         "mcp_type": "tool"
@@ -754,6 +770,7 @@
             }
         },
         "readonly": true,
+        "open_world": false,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null
@@ -821,6 +838,7 @@
             }
         },
         "readonly": true,
+        "open_world": false,
         "show_in_rest": false,
         "mcp_public": true,
         "mcp_type": null
@@ -868,6 +886,7 @@
             }
         },
         "readonly": true,
+        "open_world": false,
         "show_in_rest": true,
         "mcp_public": true,
         "mcp_type": null

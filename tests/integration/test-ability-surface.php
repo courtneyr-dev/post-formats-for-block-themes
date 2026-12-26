@@ -343,6 +343,7 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 				'input_schema'  => $ability->get_input_schema(),
 				'output_schema' => $ability->get_output_schema(),
 				'readonly'      => $annotations['readonly'] ?? null,
+				'open_world'    => $annotations['open_world'] ?? null,
 				'show_in_rest'  => (bool) $ability->get_meta_item( 'show_in_rest', false ),
 				'mcp_public'    => $mcp['public'] ?? null,
 				'mcp_type'      => $mcp['type'] ?? null,
@@ -833,6 +834,42 @@ class Test_Ability_Surface extends WP_UnitTestCase {
 		$stats = $this->snapshot()['post-formats/get-format-stats'];
 		$this->assertTrue( $stats['mcp_public'], 'get-format-stats should be MCP-public.' );
 		$this->assertSame( 'resource', $stats['mcp_type'], 'get-format-stats should be an MCP resource.' );
+	}
+
+	/**
+	 * Runs every ability as an administrator on a post that holds an uncached
+	 * embed URL. One that declares open_world false must send no request, and
+	 * one that declares true must send one.
+	 */
+	public function test_open_world_matches_what_each_ability_sends() {
+		wp_set_current_user( $this->users['administrator'] );
+		$sent    = 0;
+		add_filter(
+			'pre_http_request',
+			static function () use ( &$sent ) {
+				++$sent;
+				return new WP_Error( 'blocked', 'No request leaves this test.' );
+			}
+		);
+
+		foreach ( array_keys( self::PERMISSIONS ) as $name ) {
+			$ability  = wp_get_ability( $name );
+			$declared = $ability->get_meta_item( 'annotations' )['open_world'] ?? null;
+			$this->assertIsBool( $declared, "{$name} declares no open_world." );
+
+			// WordPress caches each embed lookup by URL, so every ability gets its own.
+			$content = 'https://www.youtube.com/watch?v=' . md5( $name ) . "\n\n" . self::CONTENT;
+			$post_id = self::factory()->post->create( array( 'post_content' => $content ) );
+			$input   = $this->input( $name, $post_id );
+			if ( isset( $input['content'] ) ) {
+				$input['content'] = $content;
+			}
+
+			$sent   = 0;
+			$result = $ability->execute( $input );
+			$this->assertNotWPError( $result, "{$name} did not run." );
+			$this->assertSame( $declared, $sent > 0, "{$name} declares open_world " . ( $declared ? 'true' : 'false' ) . " and sent {$sent} requests." );
+		}
 	}
 
 	public function test_php_permission_matrix() {

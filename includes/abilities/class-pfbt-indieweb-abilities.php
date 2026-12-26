@@ -129,7 +129,8 @@ class PFBT_IndieWeb_Abilities {
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
-					'annotations'  => PFBT_Abilities_Manager::READ_ANNOTATIONS,
+					// Rendering the post can fetch oEmbed data for a URL in its content.
+					'annotations'  => array( 'open_world' => true ) + PFBT_Abilities_Manager::READ_ANNOTATIONS,
 				),
 			)
 		);
@@ -196,7 +197,8 @@ class PFBT_IndieWeb_Abilities {
 				},
 				'meta'                => array(
 					'show_in_rest' => true,
-					'annotations'  => PFBT_Abilities_Manager::READ_ANNOTATIONS,
+					// Rendering the post can fetch oEmbed data for a URL in its content.
+					'annotations'  => array( 'open_world' => true ) + PFBT_Abilities_Manager::READ_ANNOTATIONS,
 				),
 			)
 		);

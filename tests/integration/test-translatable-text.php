@@ -173,9 +173,19 @@ class Test_Translatable_Text extends WP_UnitTestCase {
 	 * Template names use WordPress's own translated name for the format.
 	 *
 	 * The test above can't tell: an English "Quote" inside a translated
-	 * sentence has marks around it too.
+	 * sentence has marks around it too. Only WordPress's own string gets the
+	 * "core:" mark, because a copy in this plugin's text domain would stay
+	 * English until someone translates it again.
 	 */
 	public function test_template_names_translate_the_format() {
+		add_filter(
+			'gettext_with_context',
+			static function ( $translation, $text, $context, $domain ) {
+				return 'default' === $domain && 'Post format' === $context ? "⟦core:{$text}⟧" : $translation;
+			},
+			20,
+			4
+		);
 		add_filter( 'pfbt_register_format_templates', '__return_true' );
 		add_filter( 'pfbt_use_block_templates', '__return_true' );
 		$types    = pfbt_register_template_types_early( array() );
@@ -198,7 +208,7 @@ class Test_Translatable_Text extends WP_UnitTestCase {
 		foreach ( $text as $format => $lines ) {
 			$this->assertCount( 7, $lines );
 			foreach ( $lines as $line ) {
-				$this->assertStringContainsString( $this->mark( ucfirst( $format ) ), $line, 'Use get_post_format_string() for the name of the format.' );
+				$this->assertStringContainsString( $this->mark( 'core:' . ucfirst( $format ) ), $line, 'Use get_post_format_string() for the name of the format.' );
 			}
 		}
 	}

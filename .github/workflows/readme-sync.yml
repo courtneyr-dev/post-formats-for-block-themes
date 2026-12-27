@@ -1,8 +1,9 @@
 name: Sync readme.txt to WordPress.org
 
-# WordPress.org reads plugin metadata (Tested up to, description, FAQ) from the
-# readme in the stable tag, not trunk. This copies readme.txt from main to SVN
-# trunk and the current stable tag in one commit, without publishing any code.
+# WordPress.org reads plugin metadata from the readme in the stable tag, not
+# trunk. This updates "Tested up to" and the short description there and in
+# trunk, in one commit, without publishing any code. Every other line keeps its
+# published text, because main can describe features that aren't released yet.
 # Start it by hand from the Actions tab. Adapted from
 # https://github.com/ProgressPlanner/pdf-xml-sitemap (Joost de Valk).
 on:
@@ -36,8 +37,12 @@ jobs:
       - name: Install Subversion
         run: sudo apt-get update && sudo apt-get install -y subversion
 
+      - name: Test the sync on a local repository
+        run: node --test .github/scripts/sync-readme.test.mjs
+
       - name: Sync published readmes
         env:
+          SLUG: post-formats-for-block-themes
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
           DRY_RUN: ${{ inputs.dry_run }}

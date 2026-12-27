@@ -75,7 +75,7 @@ function pfbt_ability_post_or_error( int $post_id, string $capability ) {
  * names no existing post passes, so the execute callback can answer that the
  * post wasn't found or that the input is missing.
  *
- * @since 1.2.1
+ * @since 1.3.0
  *
  * @param mixed  $input      Ability input.
  * @param string $capability Meta capability to check against the post,
@@ -92,7 +92,7 @@ function pfbt_ability_can_use_post( $input, string $capability ): bool {
 /**
  * Whether the current user holds a capability on one post, its password included.
  *
- * @since 1.2.1
+ * @since 1.3.0
  *
  * @param \WP_Post $post       Post.
  * @param string   $capability Meta capability, 'read_post' or 'edit_post'.

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-28
+
 ### Added
 
 - Every ability declares `open_world`, so a client knows whether it can contact another site. It's true for `mf2-markup` and `mf2-validate`, which render the post and can fetch embed data, and false for the other 17.
@@ -495,7 +497,8 @@ Sites that customized `format-styles.css` directly need to migrate to the new to
 - Block theme (Classic themes not supported)
 - PHP 7.4 or higher
 
-[Unreleased]: https://github.com/courtneyr-dev/post-formats-for-block-themes/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/courtneyr-dev/post-formats-for-block-themes/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/courtneyr-dev/post-formats-for-block-themes/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/courtneyr-dev/post-formats-for-block-themes/compare/v1.1.4...v1.2.0
 [1.1.4]: https://github.com/courtneyr-dev/post-formats-for-block-themes/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/courtneyr-dev/post-formats-for-block-themes/compare/v1.1.2...v1.1.3

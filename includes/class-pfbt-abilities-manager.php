@@ -58,7 +58,7 @@ class PFBT_Abilities_Manager {
 	 * decide whether to ask a person first. Core stores and serves open_world
 	 * without acting on it.
 	 *
-	 * @since 1.2.1
+	 * @since 1.3.0
 	 * @var array<string, bool>
 	 */
 	const READ_ANNOTATIONS = array(

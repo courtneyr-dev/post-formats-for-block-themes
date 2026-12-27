@@ -17,7 +17,7 @@
  *   would pick a new format the next time someone saves an old post.
  *
  * @package PostFormatsBlockThemes
- * @since 1.2.1
+ * @since 1.3.0
  */
 
 // Abort if not called by WordPress.

@@ -469,3 +469,74 @@ jobs:
                   failed = True
           sys.exit(1 if failed else 0)
           PY
+
+  editor-minimum:
+    name: Editor on the oldest WordPress (WP ${{ needs.minimums.outputs.wp }})
+    runs-on: ubuntu-latest
+    needs: minimums
+    permissions:
+      contents: read
+    env:
+      MIN_PHP: ${{ needs.minimums.outputs.php }}
+      MIN_WP: ${{ needs.minimums.outputs.wp }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start the declared minimum WordPress (wp-env)
+        run: |
+          # WordPress names the first release of a branch X.Y, not X.Y.0.
+          case "$MIN_WP" in
+            *.*.0) release="${MIN_WP%.0}" ;;
+            *) release="$MIN_WP" ;;
+          esac
+          export WP_ENV_CORE="https://wordpress.org/wordpress-$release.zip" WP_ENV_PHP_VERSION="$MIN_PHP"
+          {
+            echo "WP_ENV_CORE=$WP_ENV_CORE"
+            echo "WP_ENV_PHP_VERSION=$WP_ENV_PHP_VERSION"
+          } >> "$GITHUB_ENV"
+          npx --yes @wordpress/env@latest start
+          # Without this, WordPress can update itself to a newer X.Y.Z during the run.
+          npx --yes @wordpress/env@latest run cli wp config set WP_AUTO_UPDATE_CORE false --raw
+          installed=$(npx --yes @wordpress/env@latest run cli wp core version | tr -d '\r' | grep -E '^[0-9]+\.[0-9]+' | tail -n 1)
+          echo "Running WordPress $installed, declared minimum $MIN_WP"
+          if [ "$installed" != "$release" ]; then
+            echo "::error::WordPress $installed is not exactly the declared minimum $MIN_WP"
+            exit 1
+          fi
+
+      - name: Prepare WordPress for E2E
+        # The same setup as the E2E Tests job.
+        run: |
+          npx --yes @wordpress/env@latest run cli wp option update pfbt_feature_image_gallery_styles 1
+          npx --yes @wordpress/env@latest run cli bash -c 'wp theme is-installed twentytwentyfive || wp theme install twentytwentyfive'
+          npx --yes @wordpress/env@latest run cli wp user meta update admin wp_persisted_preferences '{"core/edit-post":{"welcomeGuide":false,"fullscreenMode":false},"core":{"welcomeGuide":false,"fullscreenMode":false,"enableChoosePatternModal":false}}' --format=json
+          echo "WP_APP_PASSWORD=$(npx --yes @wordpress/env@latest run cli wp user application-password create admin e2e --porcelain)" >> "$GITHUB_ENV"
+
+      - name: Run E2E tests in Chromium
+        run: npm run test:e2e -- --project=chromium
+        env:
+          WP_BASE_URL: http://localhost:8888
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-minimum
+          path: playwright-report/
+          retention-days: 30

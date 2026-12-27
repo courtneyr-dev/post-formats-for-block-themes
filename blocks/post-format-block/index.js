@@ -1,7 +1,7 @@
 /**
- * Post Format Block - Block variation registration
+ * Post Format Block - Block variation
  *
- * Registers a block variation of core/post-terms to display post formats.
+ * Names the post format variation of core/post-terms.
  *
  * Forked from: Post Format Block by Aaron Jorbin
  * Original Plugin URI: https://wordpress.org/plugins/post-format-block/
@@ -11,40 +11,59 @@
  * @since 1.0.0
  */
 
-// Block Registration Function
-import { registerBlockVariation } from '@wordpress/blocks';
-
-// Internationalization
+import { addFilter } from '@wordpress/hooks';
 import { __ } from '@wordpress/i18n';
 
-// DOM Ready
-import domReady from '@wordpress/dom-ready';
-
-// Icon - use optional chaining to prevent errors if icons not loaded yet
-import { postCategories as icon } from '@wordpress/icons';
-
 /**
- * Post Format block variation configuration
+ * Shows the post format variation of core/post-terms as "Post Format".
  *
- * Creates a variation of the core/post-terms block specifically for
- * displaying post formats in block-based themes.
+ * WordPress makes its own post_format variation, called "Formats", because this plugin shows the
+ * taxonomy in REST. A variation registered under the same name loses to it, so this changes
+ * WordPress's one. It adds one only when WordPress has none.
  *
- * @see https://github.com/WordPress/gutenberg/blob/trunk/packages/block-library/src/post-terms/variations.js
+ * @param {Object} settings Block type settings.
+ * @param {string} name     Block type name.
+ * @return {Object} Block type settings.
  */
-domReady( () => {
-	// Fallback icon if postCategories isn't available
-	const variationIcon = icon || 'tag';
+function namePostFormatVariation( settings, name ) {
+	if ( name !== 'core/post-terms' ) {
+		return settings;
+	}
 
-	const variation = {
-		name: 'post_format',
+	const labels = {
 		title: __( 'Post Format', 'post-formats-for-block-themes' ),
 		description: __( "Display a post's format", 'post-formats-for-block-themes' ),
-		icon: variationIcon,
-		isDefault: false,
-		attributes: { term: 'post_format' },
-		isActive: ( blockAttributes ) => blockAttributes.term === 'post_format',
-		scope: [ 'inserter', 'transform' ],
 	};
+	const variations = settings.variations || [];
 
-	registerBlockVariation( 'core/post-terms', variation );
-} );
+	if ( variations.some( ( variation ) => variation.name === 'post_format' ) ) {
+		return {
+			...settings,
+			variations: variations.map( ( variation ) =>
+				variation.name === 'post_format' ? { ...variation, ...labels } : variation
+			),
+		};
+	}
+
+	return {
+		...settings,
+		variations: [
+			...variations,
+			{
+				name: 'post_format',
+				...labels,
+				icon: 'tag',
+				isDefault: false,
+				attributes: { term: 'post_format' },
+				isActive: ( blockAttributes ) => blockAttributes.term === 'post_format',
+				scope: [ 'inserter', 'transform' ],
+			},
+		],
+	};
+}
+
+addFilter(
+	'blocks.registerBlockType',
+	'post-formats-for-block-themes/post-format-variation',
+	namePostFormatVariation
+);

@@ -163,4 +163,49 @@ test.describe( 'Editor save and reload', () => {
 
 		await saveReloadAndCheck( page );
 	} );
+
+	test( 'the inserter offers Post Format once, and it comes back valid', async ( {
+		page,
+	} ) => {
+		await goToNewPost( page );
+		await (
+			await waitForFormatModal( page )
+		)
+			.locator( '[data-format="standard"]' )
+			.click();
+
+		await page
+			.getByRole( 'button', { name: 'Block Inserter', exact: true } )
+			.click();
+		await page.getByPlaceholder( 'Search' ).fill( 'format' );
+		const option = page.getByRole( 'option', {
+			name: 'Post Format',
+			exact: true,
+		} );
+		await expect( option ).toHaveCount( 1 );
+		// WordPress's own name for the same variation.
+		await expect(
+			page.getByRole( 'option', { name: 'Formats', exact: true } )
+		).toHaveCount( 0 );
+		await option.click();
+
+		await saveReloadAndCheck( page );
+
+		// The name shown for the selected block, in List View and the sidebar.
+		expect(
+			await page.evaluate( () => {
+				const { select } = window.wp.data;
+				const block = select( 'core/block-editor' )
+					.getBlocks()
+					.find( ( { name } ) => name === 'core/post-terms' );
+				return {
+					term: block.attributes.term,
+					title: select( 'core/blocks' ).getActiveBlockVariation(
+						block.name,
+						block.attributes
+					).title,
+				};
+			} )
+		).toEqual( { term: 'post_format', title: 'Post Format' } );
+	} );
 } );

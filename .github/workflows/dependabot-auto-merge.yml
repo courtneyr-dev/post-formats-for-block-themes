@@ -79,6 +79,7 @@ jobs:
             PHPUnit (PHP 8.4 / WP 7.0)
             PHPUnit (PHP 8.4 / WP latest)
             Dependency review
+            Editor on the oldest WordPress (WP 6.9)
             Minimum runtime (PHP 8.2, WP 6.9)
             PHPUnit (PHP 8.5 / WP latest)
             PHPUnit (PHP 8.5 / WP trunk)

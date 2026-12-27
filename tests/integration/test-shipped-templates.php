@@ -194,6 +194,22 @@ class Test_Shipped_Templates extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The plugin offers a template for every format that has a file, and the
+	 * other way around. The tests below read the plugin's list, so a format
+	 * dropped from it would drop out of them too.
+	 */
+	public function test_v2_template_list_matches_the_files() {
+		foreach ( array( 'single-post-', 'archive-post-format-' ) as $prefix ) {
+			$formats = array();
+			foreach ( glob( PFBT_PLUGIN_DIR . "templates/v2/{$prefix}*.html" ) as $file ) {
+				$formats[] = substr( basename( $file, '.html' ), strlen( $prefix ) );
+			}
+
+			$this->assertEqualsCanonicalizing( $formats, PFBT_Block_Templates::FORMATS, "PFBT_Block_Templates::FORMATS doesn't match templates/v2/{$prefix}*.html." );
+		}
+	}
+
+	/**
 	 * The opt-in single templates show the post in its format's pattern.
 	 */
 	public function test_v2_single_templates_show_the_post() {

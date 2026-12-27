@@ -19,6 +19,7 @@ class Test_Uninstall extends WP_UnitTestCase {
 		'_pfbt_link_url',
 		'_pfbt_manual_template',
 		'_pfbt_manual_template_slug',
+		'_pfbt_pattern_saved',
 	);
 
 	/**

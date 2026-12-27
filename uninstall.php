@@ -10,6 +10,8 @@
  * - `_pfbt_link_url`, the link a person typed for a Link post.
  * - The synced patterns and their category. Posts embed a synced pattern by
  *   ID, so deleting one would leave a hole in every post that uses it.
+ * - `_pfbt_pattern_saved` on those patterns. It tells a reinstalled plugin
+ *   which ones the owner edited, so it can update the rest.
  * - `_pfbt_format_manual`, `_pfbt_format_applied`, `_pfbt_manual_template`
  *   and `_pfbt_manual_template_slug`. Without them, a reinstalled plugin
  *   would pick a new format the next time someone saves an old post.

@@ -28,6 +28,7 @@ The [IndieWeb](https://indieweb.org/), [ActivityPub](https://wordpress.org/plugi
 - `_pfbt_format_detected` and `_pfbt_format_applied` — the format the detector found, and whether it set it.
 - `_pfbt_format_repair_undo` — what the Repair Tool's Undo needs for the last fix.
 - `_pfpu_post_format` — which format a synced pattern belongs to. This one is on the pattern, not on a post.
+- `_pfbt_pattern_saved` — a fingerprint of a synced pattern as the plugin last saved it. The plugin compares it with the pattern before an update, and leaves the pattern alone if you edited or renamed it. This one is also on the pattern.
 - `_pfbt_manual_template` / `_pfbt_manual_template_slug` — manual template choices.
 
 None of this is visitor data; it describes the post itself.
@@ -48,6 +49,7 @@ It keeps:
 - Your posts, their formats, and their templates.
 - `_pfbt_link_url`, because you typed it.
 - The synced patterns and their Post formats category. Posts embed a synced pattern by ID, so removing one would leave a gap in those posts. Delete them under Patterns if you don't use them.
+- `_pfbt_pattern_saved`. If you install the plugin again, this lets it update the synced patterns you never edited and leave yours alone.
 - `_pfbt_format_manual`, `_pfbt_format_applied`, `_pfbt_manual_template`, and `_pfbt_manual_template_slug`. If you install the plugin again, these stop it from changing a format or template you chose.
 
 **If you have two copies installed,** deleting one also resets the other's settings, even when the deleted copy is inactive. Both copies store their settings under the same names.

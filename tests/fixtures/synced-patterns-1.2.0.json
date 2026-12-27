@@ -1,0 +1,12 @@
+{
+    "aside": "<!-- wp:paragraph {\"placeholder\":\"A short note, no title needed…\"} -->\n<p></p>\n<!-- /wp:paragraph -->\n",
+    "audio": "<!-- wp:audio -->\n<figure class=\"wp-block-audio\"><audio controls></audio></figure>\n<!-- /wp:audio -->\n\t",
+    "chat": "<!-- wp:chatlog/conversation /-->\n",
+    "gallery": "<!-- wp:gallery {\"linkTo\":\"none\",\"layout\":{\"type\":\"grid\",\"minimumColumnWidth\":\"12rem\"}} -->\n<figure class=\"wp-block-gallery has-nested-images\"></figure>\n<!-- /wp:gallery -->\n",
+    "image": "<!-- wp:image {\"sizeSlug\":\"large\",\"className\":\"is-style-caption-card\"} -->\n<figure class=\"wp-block-image size-large is-style-caption-card\"><img alt=\"\"/></figure>\n<!-- /wp:image -->\n",
+    "link": "<!-- wp:paragraph {\"className\":\"link-format-fallback\",\"fontSize\":\"large\"} -->\n<p class=\"link-format-fallback has-large-font-size\"></p>\n<!-- /wp:paragraph -->\n\t",
+    "quote": "<!-- wp:quote {\"className\":\"is-style-side-rule-editorial\"} -->\n<blockquote class=\"wp-block-quote is-style-side-rule-editorial\">\n</blockquote>\n<!-- /wp:quote -->\n",
+    "standard": "<!-- wp:group {\"layout\":{\"type\":\"constrained\"}} -->\n<div class=\"wp-block-group\"></div>\n<!-- /wp:group -->",
+    "status": "<!-- wp:paragraph {\"className\":\"status-paragraph\"} -->\n<p class=\"status-paragraph\"></p>\n<!-- /wp:paragraph -->\n\t",
+    "video": "<!-- wp:video -->\n<figure class=\"wp-block-video\"></figure>\n<!-- /wp:video -->\n\t"
+}

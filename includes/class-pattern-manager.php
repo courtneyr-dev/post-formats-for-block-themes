@@ -31,6 +31,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 class PFBT_Pattern_Manager {
 
 	/**
+	 * Post meta on a synced pattern: a fingerprint of what the plugin last
+	 * saved, to tell an owner's edit from an untouched pattern.
+	 *
+	 * @since 1.2.1
+	 * @var string
+	 */
+	const SAVED_META = '_pfbt_pattern_saved';
+
+	/**
 	 * Single instance of the class
 	 *
 	 * @since 1.0.0
@@ -225,8 +234,8 @@ class PFBT_Pattern_Manager {
 	 * This allows the pattern to be synced - when admin edits it,
 	 * all instances update automatically.
 	 *
-	 * PERFORMANCE FIX: Only updates existing blocks when content has
-	 * actually changed to avoid creating unnecessary revisions.
+	 * An existing pattern is updated only while it's untouched. One the
+	 * site owner edited or renamed is never overwritten.
 	 *
 	 * @since 1.0.0
 	 *
@@ -260,25 +269,23 @@ class PFBT_Pattern_Manager {
 		);
 
 		if ( $existing_block ) {
-			// PERFORMANCE: Only update if content has actually changed.
-			// This prevents creating revisions on every admin page load.
-			$content_changed = ( trim( $existing_block->post_content ) !== trim( $pattern_content ) );
-			$title_changed   = ( $existing_block->post_title !== $block_title );
+			if ( ! $this->is_untouched( $existing_block, $slug, $block_title ) ) {
+				return;
+			}
 
-			if ( ! $content_changed && ! $title_changed ) {
-				// Content unchanged - skip update to avoid revision creation.
-				$block_id = $existing_block->ID;
-			} else {
-				// Content changed - update the block.
-				$block_data = array(
-					'ID'           => $existing_block->ID,
-					'post_title'   => $block_title,
-					'post_content' => $pattern_content,
-					'post_status'  => 'publish',
-					'post_type'    => 'wp_block',
-					'post_name'    => $block_slug,
+			$block_id = $existing_block->ID;
+
+			// PERFORMANCE: Only update if something changed, so no needless
+			// revision is created. Status and slug aren't sent, so an
+			// unpublished pattern stays unpublished.
+			if ( trim( $existing_block->post_content ) !== trim( $pattern_content ) || $existing_block->post_title !== $block_title ) {
+				wp_update_post(
+					array(
+						'ID'           => $block_id,
+						'post_title'   => $block_title,
+						'post_content' => $pattern_content,
+					)
 				);
-				$block_id   = wp_update_post( $block_data );
 			}
 		} else {
 			// Create new reusable block.
@@ -291,36 +298,82 @@ class PFBT_Pattern_Manager {
 			);
 			$block_id   = wp_insert_post( $block_data );
 
-			// Add metadata to identify this as a post format pattern.
-			if ( $block_id ) {
-				update_post_meta( $block_id, '_pfpu_post_format', $slug );
+			if ( ! $block_id ) {
+				return;
 			}
+
+			// Add metadata to identify this as a post format pattern.
+			update_post_meta( $block_id, '_pfpu_post_format', $slug );
+
+			// Only a new pattern gets the category. After that it's the owner's choice.
+			$this->assign_pattern_category( $block_id );
 		}
 
-		// Assign to Post formats category (only for new blocks or if category missing).
-		if ( $block_id ) {
-			// PERFORMANCE: Check if block already has the correct category.
-			$existing_terms = wp_get_object_terms( $block_id, 'wp_pattern_category', array( 'fields' => 'slugs' ) );
-			$has_category   = ! is_wp_error( $existing_terms ) && in_array( 'post-formats', $existing_terms, true );
+		// Read the pattern back: WordPress can change text as it saves it.
+		update_post_meta( $block_id, self::SAVED_META, $this->fingerprint( get_post( $block_id ) ) );
+	}
 
-			if ( ! $has_category ) {
-				// Get or create the category term.
-				$category_term = get_term_by( 'slug', 'post-formats', 'wp_pattern_category' );
+	/**
+	 * Whether a synced pattern is still exactly what the plugin saved
+	 *
+	 * Unknown counts as edited, so the owner's version is kept.
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param WP_Post $block       Synced pattern.
+	 * @param string  $slug        Format slug.
+	 * @param string  $block_title Title the plugin gives this pattern.
+	 * @return bool
+	 */
+	private function is_untouched( $block, $slug, $block_title ) {
+		$saved = get_post_meta( $block->ID, self::SAVED_META, true );
 
-				if ( ! $category_term ) {
-					$category_term = wp_insert_term(
-						__( 'Post formats', 'post-formats-for-block-themes' ),
-						'wp_pattern_category',
-						array( 'slug' => 'post-formats' )
-					);
-				}
+		if ( $saved ) {
+			return $this->fingerprint( $block ) === $saved;
+		}
 
-				// Assign the category to the block.
-				if ( ! is_wp_error( $category_term ) ) {
-					$term_id = is_array( $category_term ) ? $category_term['term_id'] : $category_term->term_id;
-					wp_set_object_terms( $block_id, $term_id, 'wp_pattern_category' );
-				}
-			}
+		// Releases up to 1.2.0 kept no record. Only an exact match with text
+		// one of them saved proves that nobody edited this pattern. Its dates
+		// don't: importing a pattern sets both to the same time.
+		$released = require PFBT_PLUGIN_DIR . 'includes/released-pattern-hashes.php';
+
+		return $block->post_title === $block_title
+			&& in_array( md5( trim( $block->post_content ) ), $released[ $slug ] ?? array(), true );
+	}
+
+	/**
+	 * Fingerprint of a synced pattern's title and content
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param WP_Post $block Synced pattern.
+	 * @return string
+	 */
+	private function fingerprint( $block ) {
+		return md5( $block->post_title . "\n" . trim( $block->post_content ) );
+	}
+
+	/**
+	 * Put a new synced pattern in the Post formats category
+	 *
+	 * @since 1.2.1
+	 *
+	 * @param int $block_id Synced pattern ID.
+	 */
+	private function assign_pattern_category( $block_id ) {
+		$category_term = get_term_by( 'slug', 'post-formats', 'wp_pattern_category' );
+
+		if ( ! $category_term ) {
+			$category_term = wp_insert_term(
+				__( 'Post formats', 'post-formats-for-block-themes' ),
+				'wp_pattern_category',
+				array( 'slug' => 'post-formats' )
+			);
+		}
+
+		if ( ! is_wp_error( $category_term ) ) {
+			$term_id = is_array( $category_term ) ? $category_term['term_id'] : $category_term->term_id;
+			wp_set_object_terms( $block_id, $term_id, 'wp_pattern_category' );
 		}
 	}
 

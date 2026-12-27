@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Synced patterns you edited, renamed or moved to another category stay that way when you reactivate, reinstall or update the plugin. It used to put its own title, content and category back each time. A pattern you never touched still gets the plugin's updates. Patterns saved by 1.2.0 or earlier have no record of who changed them, so the plugin updates one only if its text matches a past release exactly. To get the plugin's version of a pattern back, delete yours, then deactivate and reactivate the plugin. (#167)
 - Settings → Post Formats shows "Settings saved." once. WordPress prints notices on every page under Settings, and the plugin printed them again.
 - An ability run on a post you can't read or edit is now refused by its permission check, before it runs. `set-post-format`, `switch-format`, `detect-format`, `mf2-validate`, `posse-prepare`, `get-post-format` and `mf2-markup` used to pass that check and refuse later, with an error code of their own. PHP callers now get `ability_invalid_permissions` and REST clients get `rest_ability_cannot_execute` with a 403.
 - `list-formats` and `get-format-template` read `false` in a REST request as false. On WordPress 7.1 and earlier, `include_templates=false`, `include_counts=false` and `include_content=false` used to count as true.

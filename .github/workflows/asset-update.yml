@@ -1,11 +1,11 @@
 name: Update WordPress.org assets
 
 # Copies .wordpress-org/ (banners, icons, screenshots, the preview Blueprint)
-# and readme.txt to WordPress.org SVN without a release. Runs when assets change
-# on main, or by hand from the Actions tab. readme-only edits go through
-# readme-sync.yml. 10up's action copies readme.txt to trunk unconditionally, so
-# the first step refuses when the local Stable tag isn't the released one:
-# trunk would otherwise claim a version SVN doesn't have.
+# to WordPress.org SVN without a release. Runs when assets change on main, or by
+# hand from the Actions tab. It never changes the published readme: main can
+# describe features that aren't released yet. 10up's action always copies
+# readme.txt to trunk and the stable tag, so the first step swaps in the published
+# one. Readme changes go out with a release, or through readme-sync.yml.
 on:
   push:
     branches: [main]
@@ -25,7 +25,7 @@ env:
 
 jobs:
   assets:
-    name: Sync assets and readme to SVN
+    name: Sync assets to SVN
     if: github.repository == 'courtneyr-dev/post-formats-for-block-themes'
     runs-on: ubuntu-24.04
     environment: wordpress-org
@@ -36,7 +36,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Refuse when readme.txt is ahead of the release
+      - name: Keep the published readme
+        # Stops when main is on a version that isn't released, because its images
+        # can be too. Also stops when trunk and the stable tag have different
+        # readmes: the action would copy trunk's over the one the listing shows.
         run: |
           read_stable_tag() { sed -nE 's/^[Ss]table [Tt]ag:[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/p' "$1" | head -n 1; }
           local_tag=$(read_stable_tag readme.txt)
@@ -46,6 +49,12 @@ jobs:
             echo "::error::readme.txt says Stable tag ${local_tag:-(none)}, SVN trunk says ${live_tag:-(none)}. Release the new version instead."
             exit 1
           fi
+          curl -fsSL "https://plugins.svn.wordpress.org/$SLUG/tags/$live_tag/readme.txt" -o /tmp/svn-tag-readme.txt
+          if ! cmp /tmp/svn-readme.txt /tmp/svn-tag-readme.txt; then
+            echo "::error::The published readmes in trunk and tags/$live_tag differ. Make them match in SVN first."
+            exit 1
+          fi
+          cp /tmp/svn-readme.txt readme.txt
 
       - name: Keep only listing assets in .wordpress-org
         # assets/ on SVN is for banners, icons, screenshots and the preview
@@ -72,7 +81,7 @@ jobs:
       - name: Install Subversion
         run: sudo apt-get update && sudo apt-get install -y subversion
 
-      - name: Update readme and assets
+      - name: Update assets
         uses: 10up/action-wordpress-plugin-asset-update@2480306f6f693672726d08b5917ea114cb2825f7 # 2.2.0
         env:
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}

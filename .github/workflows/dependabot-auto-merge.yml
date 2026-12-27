@@ -110,3 +110,15 @@ jobs:
             fi
           done
           echo "::error::Gave up waiting. Not passed: ${missing:-none}. Still running: ${waiting:-none, or the checks could not be read}"; exit 1
+
+      # GitHub doesn't tell the owner when this leaves or fails to merge one, so assign it to them.
+      - name: Assign it when it needs a person
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          [ "$(gh pr view "$PR" --json state --jq .state)" != MERGED ] || exit 0
+          gh api "repos/$GH_REPO/issues/$PR/assignees" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --jq '"Assigned: \([.assignees[].login] | join(", "))"' \
+            || echo "::warning::Could not assign the pull request, so GitHub may not notify anyone."

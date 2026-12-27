@@ -4,11 +4,10 @@ name: Plugin readme preview
 # preflight checks for readme.txt, PHP headers and listing assets.
 # https://github.com/jdevalk/plugin-page-preview
 #
-# pull_request_target lets this comment on pull requests from forks. It is
-# safe only because no step checks out or runs pull-request code: the action
-# reads the files as data. Don't add steps to this job that do.
+# Runs only for branches in this repository: a pull request from a fork gets a
+# read-only token, so the action couldn't post its comment.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "**/readme.txt"
@@ -18,6 +17,7 @@ on:
       - "**/*.php"
       - "**/.wordpress-org/**"
       - "**/assets/**"
+      - ".github/workflows/readme-preview.yml"
 
 permissions: {}
 
@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   preview:
-    if: github.event.repository.private == false
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-24.04
     permissions:
       contents: read

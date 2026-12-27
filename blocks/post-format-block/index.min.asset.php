@@ -10,9 +10,8 @@
 
 return array(
 	'dependencies' => array(
-		'wp-blocks',
+		'wp-hooks',
 		'wp-i18n',
-		'wp-dom-ready',
 	),
-	'version'      => '1.0.0',
+	'version'      => '1.1.0',
 );

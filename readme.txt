@@ -324,7 +324,7 @@ Detection applies once, on a post's first save, and only when you haven't chosen
 * Fixed: the block inserter lists the Post Format block by that name, not "Formats".
 * Fixed: Settings → Post Formats shows "Settings saved." once. Format names in the Repair Tool and template names in the Site Editor follow your site's language. Screen readers can tell Chat Log regions apart by name.
 * Added: deleting the plugin removes its settings and working notes from every site in a network. Your posts, formats, typed links and synced patterns stay.
-* Changed: ten abilities that change nothing are marked read-only, so REST clients must call them with GET; POST returns a 405. The 403 for a post you can't read or edit now has the code `rest_ability_cannot_execute`. The full list is in CHANGELOG.md.
+* Changed: ten abilities that change nothing are marked read-only, so REST clients must call them with GET; POST returns a 405. The 403 for a post you can't read or edit now has the code `rest_ability_cannot_execute`. The [full list of changes](https://github.com/courtneyr-dev/post-formats-for-block-themes/blob/main/CHANGELOG.md) names all ten.
 
 = 1.2.0 =
 * Added: Daymark Mark format ownership setting and Games Collector compatibility documentation.

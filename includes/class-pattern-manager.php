@@ -34,7 +34,7 @@ class PFBT_Pattern_Manager {
 	 * Post meta on a synced pattern: a fingerprint of what the plugin last
 	 * saved, to tell an owner's edit from an untouched pattern.
 	 *
-	 * @since 1.2.1
+	 * @since 1.3.0
 	 * @var string
 	 */
 	const SAVED_META = '_pfbt_pattern_saved';
@@ -318,7 +318,7 @@ class PFBT_Pattern_Manager {
 	 *
 	 * Unknown counts as edited, so the owner's version is kept.
 	 *
-	 * @since 1.2.1
+	 * @since 1.3.0
 	 *
 	 * @param WP_Post $block       Synced pattern.
 	 * @param string  $slug        Format slug.
@@ -344,7 +344,7 @@ class PFBT_Pattern_Manager {
 	/**
 	 * Fingerprint of a synced pattern's title and content
 	 *
-	 * @since 1.2.1
+	 * @since 1.3.0
 	 *
 	 * @param WP_Post $block Synced pattern.
 	 * @return string
@@ -356,7 +356,7 @@ class PFBT_Pattern_Manager {
 	/**
 	 * Put a new synced pattern in the Post formats category
 	 *
-	 * @since 1.2.1
+	 * @since 1.3.0
 	 *
 	 * @param int $block_id Synced pattern ID.
 	 */

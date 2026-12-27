@@ -10,7 +10,7 @@
  * Don't add to this list. Later releases record a fingerprint on each pattern.
  *
  * @package PostFormatsBlockThemes
- * @since 1.2.1
+ * @since 1.3.0
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

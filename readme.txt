@@ -5,7 +5,7 @@ Tags: post-formats, block-theme, patterns, block-editor, chat-log
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -316,6 +316,16 @@ Detection applies once, on a post's first save, and only when you haven't chosen
 
 == Changelog ==
 
+= 1.3.0 =
+
+* Fixed: the Chat Log block no longer drops the second line of a short message, or lines that start with an emoji shortcode or "+1". Published chats show the missing lines after you update, with no need to save them again.
+* Fixed: the Chat Log block reads chats copied from Discord, the `.vtt` transcripts Teams exports, and caption times without hours. It keeps AM and PM when the time is on its own line.
+* Fixed: synced patterns you edited, renamed or recategorized stay that way when you update or reactivate. Patterns you never touched still get updates.
+* Fixed: the block inserter lists the Post Format block by that name, not "Formats".
+* Fixed: Settings → Post Formats shows "Settings saved." once. Format names in the Repair Tool and template names in the Site Editor follow your site's language. Screen readers can tell Chat Log regions apart by name.
+* Added: deleting the plugin removes its settings and working notes from every site in a network. Your posts, formats, typed links and synced patterns stay.
+* Changed: ten abilities that change nothing are marked read-only, so REST clients must call them with GET; POST returns a 405. An ability run on a post you can't read or edit returns a 403. The full list is in CHANGELOG.md.
+
 = 1.2.0 =
 * Added: Daymark Mark format ownership setting and Games Collector compatibility documentation.
 * Tested with WordPress 7.2.
@@ -554,6 +564,9 @@ Detection applies once, on a post's first save, and only when you haven't chosen
 * **Privacy:** No data collection, external API calls, cookies, or user tracking
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Recommended if you use the Chat Log block: it stops dropping lines from short messages, and published chats show them after you update. Synced patterns you edited are kept. If you call the plugin's abilities over REST, read-only ones now need GET.
 
 = 1.2.0 =
 Format posts now use your theme's single template instead of the plugin's format templates. To keep them, add `add_filter( 'pfbt_register_format_templates', '__return_true' );` to your theme.

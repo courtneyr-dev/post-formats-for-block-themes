@@ -9,7 +9,7 @@ Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Bring post formats to block themes with auto-detection, format-specific patterns, and Chat Log block for displaying conversation transcripts.
+Pick a post format and start with its matching pattern in any block theme. Includes a Chat Log block for Slack, Discord, and Teams transcripts.
 
 == Description ==
 

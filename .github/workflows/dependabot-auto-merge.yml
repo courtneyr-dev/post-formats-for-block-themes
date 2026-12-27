@@ -78,7 +78,13 @@ jobs:
             PHPUnit (PHP 8.4 / WP 6.9)
             PHPUnit (PHP 8.4 / WP 7.0)
             PHPUnit (PHP 8.4 / WP latest)
-            Child theme parity / Editor parity
+            Dependency review
+            Minimum runtime (PHP 8.2, WP 6.9)
+            PHPUnit (PHP 8.5 / WP latest)
+            PHPUnit (PHP 8.5 / WP trunk)
+            PHPUnit with Daymark 0.23.0 and Post Kinds (PHP 8.3 / WP latest)
+            PHPUnit with Post Kinds (PHP 8.3 / WP latest)
+            Plugin Check
         run: |
           clean=0; missing=""; waiting=""
           for _ in $(seq 1 90); do

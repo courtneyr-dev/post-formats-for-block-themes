@@ -296,7 +296,7 @@ if ( function_exists( 'wp_ai_client_prompt' ) && get_option( 'pfbt_enable_ai' ) 
 
 | Constant | Value | Purpose |
 | --- | --- | --- |
-| `PFBT_VERSION` | `1.2.5` (2.0.0 in 2.0) | Plugin version |
+| `PFBT_VERSION` | Installed version defined in `post-formats-for-block-themes.php` | Checks for plugin upgrades |
 | `PFBT_PLUGIN_DIR` | Plugin directory path | For internal `require_once` |
 | `PFBT_PLUGIN_URL` | Plugin URL | For asset loading |
 | `PFBT_PLUGIN_BASENAME` | `post-formats-for-block-themes/post-formats-for-block-themes.php` | For activation/deactivation hooks |

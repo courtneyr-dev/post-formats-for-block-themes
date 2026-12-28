@@ -5,6 +5,7 @@ on:
     paths: &docs-paths
       - 'docs/**'
       - '.github/workflows/docs.yml'
+      - 'post-formats-for-block-themes.php'
       # The Storybook published at /storybook/: its config, stories, the
       # components the stories import, its axe runner and the root install.
       - '.storybook/**'

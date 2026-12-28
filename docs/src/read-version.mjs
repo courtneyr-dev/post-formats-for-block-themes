@@ -11,7 +11,7 @@ export function readVersion(source) {
 	}
 
 	const declarations = header.split(/\r\n?|\n/).filter((line) => /^(?:[ \t]*<\?(?:php)?)?[ \t/*#@]*version:/i.test(line));
-	if (declarations.length !== 1) throw invalid;
+	if (declarations.length !== 1 || /^[ \t]*<\?(?!php)/i.test(declarations[0])) throw invalid;
 	const version = declarations[0].slice(declarations[0].indexOf(':') + 1).replace(/^[ \t]+|[ \t]+$/g, '');
 	if (!versionPattern.test(version)) throw invalid;
 	return version;

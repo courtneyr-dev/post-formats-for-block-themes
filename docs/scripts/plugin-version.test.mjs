@@ -17,6 +17,13 @@ test('rejects missing, malformed and duplicate headers', () => {
 	assert.throws(() => readVersion('<?php\n/** No header */\n/**\n * Version: 1.3.0\n */'), /Version header/);
 });
 
+test('rejects short PHP openers that older WordPress skips', () => {
+	const declaration = fixture('1.3.0');
+	for (const line of ['<? Version: 1.3.0', '<? // Version: 1.3.0', '<? Version: bad\n * Version: 1.3.0']) {
+		assert.throws(() => readVersion(declaration.replace(' * Version: 1.3.0', line)), /Version header/);
+	}
+});
+
 test('requires the first comment to end within the WordPress 8 KiB header window', () => {
 	const source = fixture('1.3.10').trimEnd();
 	const padding = 'é'.repeat(4000) + ' '.repeat(8192 - 8000 - Buffer.byteLength(source));

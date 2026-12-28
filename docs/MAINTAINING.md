@@ -7,7 +7,7 @@ The user docs site at <https://courtneyr-dev.github.io/post-formats-for-block-th
 - `src/content/docs/` — the published pages (Markdown + frontmatter). Only files here are built.
 - `src/assets/screenshots/` — screenshot sources; Astro emits optimized, dimensioned images.
 - `src/site-meta.mjs` holds the plugin name, URLs and minimum WordPress and PHP versions.
-- `src/plugin-version.mjs` reads the Version header in `post-formats-for-block-themes.php` at build time. The guide home page and its JSON-LD use that value.
+- `src/plugin-version.mjs` reads the Version header in `post-formats-for-block-themes.php` at build time. The guide home page and its JSON-LD use that value. Keep one Version line in the opening comment and close the comment within the first 8,192 bytes. Use a dotted numeric version. Optional prerelease and build identifiers use letters, digits and hyphens separated by dots, as in `1.3.0-rc.2+build.5`. The build checks both the version paragraph and the structured data.
 - `src/components/` — shared breadcrumb and head overrides. Keep in sync with the other plugin repos.
 - Everything else at `docs/` root (internal notes, plans, this file) is **not** published.
 

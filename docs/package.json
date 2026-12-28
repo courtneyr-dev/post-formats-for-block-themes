@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node --test scripts/plugin-version.test.mjs",
     "preview": "astro preview",
     "lint:md": "markdownlint-cli2 \"src/content/**/*.md\"",
     "lint:prose": "vale src/content",

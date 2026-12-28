@@ -29,7 +29,7 @@ permissions:
 jobs:
   parity:
     name: Child theme parity
-    uses: courtneyr-dev/courtneyr-child/.github/workflows/editor-parity.yml@72118470acf983c1ad00b0beedf508631374ff20
+    uses: courtneyr-dev/courtneyr-child/.github/workflows/editor-parity.yml@cc8f670e05c31f7e9313256b7cce8d2a68ea1a2c
     with:
       pins: post-formats=${{ github.event.pull_request.head.sha }}
       child_ref: b7e94df0c62fc2fa574775b60ec19bf4af209133

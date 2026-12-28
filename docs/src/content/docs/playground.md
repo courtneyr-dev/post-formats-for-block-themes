@@ -26,7 +26,7 @@ To preview your local working copy instead of the released plugin, mount the rep
 
 ## Version caveat
 
-The blueprint installs the plugin from the WordPress.org directory, so the public Live Preview demonstrates whatever release the directory currently serves — check the listing's version against these docs, which describe 1.2.0. Deploys are a maintainer decision tracked in the [documentation plan](https://github.com/courtneyr-dev/post-formats-for-block-themes/blob/main/docs/documentation-plan.md).
+Live Preview installs the release on the [WordPress.org plugin page](https://wordpress.org/plugins/post-formats-for-block-themes/). Compare its version with the plugin version on the [guide home page](/post-formats-for-block-themes/).
 
 ## WordPress.org Live Preview (maintainer actions)
 

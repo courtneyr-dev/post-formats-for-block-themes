@@ -701,7 +701,7 @@ class PFBT_Core_Abilities {
 			return array(
 				'detected_format' => 'standard',
 				'confidence'      => 0.5,
-				'first_block'     => null,
+				'first_block'     => '',
 				'signals'         => array( 'no_blocks_found' ),
 			);
 		}

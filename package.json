@@ -64,7 +64,7 @@
     "@wordpress/plugins": "^8.3.0",
     "@wordpress/scripts": "^37.3.0",
     "axe-core": "^4.8.3",
-    "axe-playwright": "^1.2.3",
+    "axe-playwright": "^2.2.2",
     "dotenv": "^17.2.3",
     "playwright": "^1.40.1",
     "storybook": "11.0.7",

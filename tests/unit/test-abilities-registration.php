@@ -381,7 +381,35 @@ class Test_Core_Abilities extends WP_UnitTestCase {
 		);
 
 		$this->assertEquals( 'standard', $result['detected_format'] );
+		$this->assertSame( '', $result['first_block'] );
 		$this->assertContains( 'no_blocks_found', $result['signals'] );
+	}
+
+	/**
+	 * Test score-format ability passes output schema validation with no blocks
+	 */
+	public function test_score_format_ability_without_blocks() {
+		if ( ! function_exists( 'wp_get_ability' ) ) {
+			$this->markTestSkipped( 'Abilities API not available in this WordPress version.' );
+		}
+
+		if ( ! wp_has_ability( 'post-formats/score-format' ) ) {
+			do_action( 'wp_abilities_api_init' );
+		}
+
+		$ability = wp_get_ability( 'post-formats/score-format' );
+		$this->assertNotNull( $ability, 'post-formats/score-format should be a registered ability.' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+
+		foreach ( array( '', 'Plain text with no blocks.' ) as $content ) {
+			$result = $ability->execute( array( 'content' => $content ) );
+
+			$this->assertIsArray( $result );
+			$this->assertSame( 'standard', $result['detected_format'] );
+			$this->assertSame( '', $result['first_block'] );
+			$this->assertContains( 'no_blocks_found', $result['signals'] );
+		}
 	}
 
 	/**

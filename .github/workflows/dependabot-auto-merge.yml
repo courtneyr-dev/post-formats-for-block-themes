@@ -29,10 +29,12 @@ jobs:
       actions: read
     steps:
       - name: Read what Dependabot changed
+        timeout-minutes: 3
         id: metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
 
       - name: Decide whether it is safe to merge
+        timeout-minutes: 1
         id: decide
         env:
           UPDATES: ${{ steps.metadata.outputs.updated-dependencies-json }}
@@ -57,6 +59,7 @@ jobs:
           fi
 
       - name: Wait for every check, then merge
+        timeout-minutes: 92
         if: steps.decide.outputs.safe == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -113,12 +116,18 @@ jobs:
 
       # GitHub doesn't tell the owner when this leaves or fails to merge one, so assign it to them.
       - name: Assign it when it needs a person
+        timeout-minutes: 3
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          [ "$(gh pr view "$PR" --json state --jq .state)" != MERGED ] || exit 0
+          state=$(gh pr view "$PR" --json state --jq .state)
+          case "$state" in
+            OPEN) ;;
+            CLOSED|MERGED) exit 0 ;;
+            *) echo "::error::Could not confirm the pull request is open."; exit 1 ;;
+          esac
           gh api "repos/$GH_REPO/issues/$PR/assignees" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --jq '"Assigned: \([.assignees[].login] | join(", "))"' \
             || echo "::warning::Could not assign the pull request, so GitHub may not notify anyone."

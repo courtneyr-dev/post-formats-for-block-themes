@@ -6,7 +6,8 @@ The user docs site at <https://courtneyr-dev.github.io/post-formats-for-block-th
 
 - `src/content/docs/` — the published pages (Markdown + frontmatter). Only files here are built.
 - `src/assets/screenshots/` — screenshot sources; Astro emits optimized, dimensioned images.
-- `src/site-meta.mjs` — the plugin's name, URLs, versions. Update this when the plugin header changes.
+- `src/site-meta.mjs` holds the plugin name, URLs and minimum WordPress and PHP versions.
+- `src/plugin-version.mjs` reads the Version header in `post-formats-for-block-themes.php` at build time. The guide home page and its JSON-LD use that value. Keep one Version line in the opening comment and close the comment within the first 8,192 bytes. Use a dotted numeric version. Optional prerelease and build identifiers use letters, digits and hyphens separated by dots, as in `1.3.0-rc.2+build.5`. The build checks both the version paragraph and the structured data.
 - `src/components/` — shared breadcrumb and head overrides. Keep in sync with the other plugin repos.
 - Everything else at `docs/` root (internal notes, plans, this file) is **not** published.
 
@@ -25,6 +26,7 @@ npm run dev            # live preview at localhost:4321/post-formats-for-block-t
 npm run build          # must pass before pushing
 npm run lint:md        # Markdown structure
 npm run lint:prose     # Vale (brew install vale)
+(cd .. && npm ci && npm run build-storybook -- -o docs/dist/storybook)
 npm run check:links    # link check over the built site (SKIP_EXTERNAL=1 for offline)
 npm run check:a11y     # axe over key pages (npx playwright install chromium once)
 ```
@@ -35,7 +37,9 @@ Open a PR. CI (`.github/workflows/docs.yml`) builds and runs every check on the 
 
 ## When plugin behavior changes
 
-Follow the release checklist in the PR template: update affected pages, recapture affected screenshots (`npm run screenshots:docs` at the repo root), keep `src/site-meta.mjs` and the landing page's version/requirements text matching the plugin header, and check README.md and readme.txt links still hold.
+Follow the release checklist in the PR template. Update the affected pages, recapture changed screenshots with `npm run screenshots:docs` at the repository root and check the links in `README.md` and `readme.txt`. If the minimum WordPress or PHP version changes, update `src/site-meta.mjs`, the home page and the installation page.
+
+Merging a plugin header change to `main` also publishes the guide. The WordPress.org download can lag behind until release approval. Coordinate the merge with the release. After publication, compare the downloaded plugin header with the version under the guide title and the `softwareVersion` value in the home page's JSON-LD.
 
 ## Add a page
 

@@ -4,6 +4,7 @@
 // sidebar groups have no landing URL, and Google's BreadcrumbList rules
 // require an item URL on every element except the last, so the JSON-LD
 // carries Home and the current page.
+import version from '../plugin-version.mjs';
 import meta from '../site-meta.mjs';
 
 // Starlight renders the skip-link target on this id (constants.ts PAGE_TITLE_ID).
@@ -60,6 +61,7 @@ const jsonLd = {
 {!isHome && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 
 <h1 id={PAGE_TITLE_ID}>{entry.data.title}</h1>
+{isHome && <p>Plugin version {version}</p>}
 
 <style>
 	@layer starlight.core {

@@ -110,7 +110,7 @@ for ( const [ scheme, color, background ] of [
 		expect( placeholder.color ).toBe( typed.color );
 	} );
 
-	test( `Slack frame keeps names and timestamps readable on a ${ scheme } post`, async ( { page } ) => {
+	test( `Slack frame keeps names, timestamps and messages readable on a ${ scheme } post`, async ( { page } ) => {
 		await page.emulateMedia( { colorScheme: scheme } );
 		await goToNewPost( page );
 		await waitForFormatModal( page );
@@ -129,6 +129,7 @@ for ( const [ scheme, color, background ] of [
 		} ) );
 
 		const preview = await page.context().newPage();
+		await preview.emulateMedia( { colorScheme: scheme } );
 		await preview.setContent( `<article style="background:${ background };color:${ color }">${ rendered }</article>` );
 		const frame = preview.locator( '.chatlog-device-frame--slack-app' );
 		for ( const direction of [ 'ltr', 'rtl' ] ) {
@@ -137,8 +138,18 @@ for ( const [ scheme, color, background ] of [
 			const style = await preview.addStyleTag( {
 				path: path.resolve( __dirname, '../../blocks/chatlog/build', sheet ),
 			} );
-			for ( const part of [ 'speaker', 'timestamp', 'body' ] ) {
-				const item = frame.locator( `.chatlog-${ part }` );
+			const header = await frame.evaluate( ( element ) => {
+				const before = window.getComputedStyle( element, '::before' );
+				return [ before.display, before.height, before.backgroundColor ];
+			} );
+			expect( header, direction + ' Slack header' ).toEqual( [ 'block', '50px', 'rgb(74, 21, 75)' ] );
+			for ( const [ part, selector ] of [
+				[ 'speaker', '.chatlog-speaker' ],
+				[ 'timestamp', '.chatlog-timestamp' ],
+				[ 'body', '.chatlog-body' ],
+				[ 'message', '.chatlog-body p' ],
+			] ) {
+				const item = frame.locator( selector );
 				await expect( item ).toBeVisible();
 				await expect( item ).toHaveText( /\S/ );
 				const paint = await textContrast( item );

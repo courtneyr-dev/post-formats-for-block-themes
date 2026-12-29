@@ -13,19 +13,19 @@ Pick a post format and start with its matching pattern in any block theme. Inclu
 
 == Description ==
 
-Choose **Chat** when you start a post (1). WordPress inserts a **Chat Log** block. Paste a conversation you have permission to share, then preview the names, initials and times (2, 3). For a quick test, use a made-up exchange between two speakers.
+Choose **Chat** when you start a post (1). WordPress inserts a **Chat Log** block. Paste a conversation you have permission to share, then preview the names, initials and times (2, 3). You can try the four-line transcript under **Paste a chat** below.
 
-You can also start with a quote, a gallery, a status update or any of the other WordPress post formats. Each format provides a starting pattern you can edit. You’ll need a block theme. On a classic theme, the plugin shows a notice and deactivates itself.
+You can also start with a quote, a gallery or a status update. Choose from ten post formats. Nine insert an editable pattern. Standard keeps your blocks as they are. You’ll need a block theme. On a classic theme, the plugin shows a notice and deactivates itself.
 
 [Read the Post Formats for Block Themes guide](https://courtneyr-dev.github.io/post-formats-for-block-themes/) or [follow the Chat Log example](https://courtneyr-dev.github.io/post-formats-for-block-themes/common-tasks/#publish-a-chat-transcript).
 
 ### Choose a format
 
-**10 Format-Specific Block Patterns**
+**Ten post formats**
 
-Each WordPress post format gets a block pattern for its content type. Choosing a format inserts its pattern into the post, and you can edit every block in it:
+Pick a format for the content you want to share. You can edit every block in the nine starter patterns.
 
-- **Standard** – Traditional blog post with full title, featured image, and content blocks
+- **Standard** – Start with an empty post or keep writing in your existing blocks.
 - **Aside** – Short note or update displayed in a styled bubble container without title requirement
 - **Status** – Short status update with a 280-character soft limit and a live counter
 - **Link** – Link sharing with automatic [Bookmark Card](https://wordpress.org/plugins/bookmark-card/) integration when available, with graceful fallback to standard linked paragraphs
@@ -36,11 +36,11 @@ Each WordPress post format gets a block pattern for its content type. Choosing a
 - **Audio** – Audio file or podcast embed with native player styling. Adds layout styles for the [Podlove Podcasting Plugin](https://wordpress.org/plugins/podlove-podcasting-plugin-for-wordpress/) player and [Able Player](https://wordpress.org/plugins/ableplayer/) when either is active.
 - **Chat** – Conversation transcript using the integrated Chat Log block
 
-**Integrated Chat Log Block**
+**Chat Log block**
 
-**No separate plugin needed!** Post Formats for Block Themes includes a full-featured Chat Log block for displaying conversation transcripts. Perfect for interviews, customer support examples, team discussions, or any dialogue format.
+Use Chat Log to publish an interview, a support example or a team conversation. The block comes with the plugin.
 
-Supported platforms: Slack, Discord, Microsoft Teams, WhatsApp, Telegram, Signal, and generic chat transcripts. Additional text format support: SRT subtitles, VTT captions, and plain text exports from any chat application.
+Paste a transcript from Slack, Discord, Microsoft Teams, WhatsApp, Telegram or Signal. Chat Log also accepts SubRip (SRT), WebVTT and plain text with recognizable speakers and times.
 
 Chat Log uses participants’ initials for avatars. Choose bubbles, IRC, transcript or timeline, then set the timestamp format, thread display, participant list and device frame. The block supports right-to-left text.
 
@@ -54,7 +54,7 @@ When creating a new post, a visual format selection modal appears with all 10 fo
 
 **Change Format Mid-Edit**
 
-Use the Format row in the post sidebar (WordPress core's control). Picking a new format inserts that format's pattern at the top of the post and keeps your existing blocks. If the post is empty, the pattern replaces the empty block.
+Choose **Format** in the Post sidebar. Except for Standard, the new pattern appears above the blocks you’ve written or replaces an empty starter block.
 
 **Status Format Validation**
 
@@ -71,7 +71,7 @@ Format styles use `--pfbt-*` CSS custom properties that resolve through your the
 **Also Included**
 
 * Settings → Post Formats picks the icon set for the Format Icon block.
-* A theme can [opt in to format templates](https://courtneyr-dev.github.io/post-formats-for-block-themes/theme-integration/#templates--opt-in-to-plugin-defaults-or-ship-your-own). The plugin leaves your theme’s templates in place by default.
+* By default, your theme controls how single posts look. A theme developer can [enable the nine format templates](https://courtneyr-dev.github.io/post-formats-for-block-themes/hooks-reference/#pfbt_register_format_templates).
 * The Format Badge and Format Icon blocks show a post's format. Block Hooks can place the badge before the post title.
 * Opt-in block style variations for Image, Gallery, and Quote blocks. Both feature flags (`image_gallery_styles`, `quote_styles`) are off by default.
 * Query Loop variations "Format archive: Quote", "Link" and "Status" list one format's posts on any page or template.
@@ -79,11 +79,11 @@ Format styles use `--pfbt-*` CSS custom properties that resolve through your the
 
 ### Change a format
 
-In the **Post** sidebar, open **Format** and choose another format (9). The new pattern appears above your existing blocks. Preview the post to decide which blocks to keep.
+In the **Post** sidebar, open **Format** (9). Choose Standard to leave your blocks in place. Other formats add a pattern above them. Preview the post to decide which blocks to keep.
 
 ### Try a quote
 
-Choose **Quote**, enter the quotation and add its source in the citation field (4). Check the preview. If your theme shows the Format Badge, it can appear above the title (8).
+Choose **Quote** and enter the quotation (4). Add its source in the citation field. Preview the quotation with its source. If your theme shows the Format Badge, it can appear above the title (8).
 
 ### Paste a chat
 
@@ -92,50 +92,34 @@ Choose **Quote**, enter the quotation and add its source in the citation field (
 3. Check the platform. If detection picked the wrong one, select it under **Display Settings**.
 4. Choose the display style and timestamp format. Preview the post to check speakers, times and thread replies before you share it.
 
+For a quick test, copy these four lines into Chat Log. You should see Sam and Jo, each with a time and a message.
+
+    [9:30 AM] Sam
+    Ready?
+    [9:31 AM] Jo
+    Yes.
+
 You can collapse threaded replies. The parser skips reaction counts and reply indicators in the pasted text.
 
 ### Detect a format on the first save
 
 Start a post without choosing a format. Insert a Gallery, Video or Quote block first and save the draft. Check **Format** in the sidebar. A Pullquote doesn’t trigger the Quote format. Detection runs once for each post.
 
-= How to Repair Mismatched Formats =
+### Review format assignments
 
-Fix format assignments across your entire site:
+1. Open **Tools → Post Format Repair**. The tool scans your posts and lists suggested changes in **Detected Mismatches**.
+2. Leave **Dry run** checked to preview the changes (6). Compare each suggestion with the first block in that post.
+3. To change a format, clear **Dry run** and choose **Apply** on that row. Use **Apply All Suggestions** only after you review the full list.
+4. Preview the updated posts. The tool saves a revision before changing each format. Your post content stays the same.
 
-1. Navigate to Tools → Post Format Repair
-2. The page scans your posts on load
-3. Review the Detected Mismatches table
-4. Leave "Dry run" checked to preview, or uncheck it to apply
-5. Click "Apply All Suggestions", or "Apply" on one row
-6. Verify the changes
+**Template Assignments** lists posts that still refer to a plugin template from before 1.2.0. With format templates off, use **Fix** to clear an assignment that can no longer render. With format templates on, the tool can assign the matching format template. It leaves templates from your active theme, the Site Editor and other plugins alone, along with templates an author selected. After a theme switch, you may see an assignment that only your old theme supported.
 
-Common scenarios: migrating from classic themes, imported content, incorrect manual assignments, exploring your format distribution. The repair tool saves a revision before each change and edits the post's format, not its content. (The separate Template Assignments section on that screen lists posts that still point at one of this plugin's format templates from before 1.2.0. With format templates off, the plugin writes nothing on its own; the section clears such an assignment only when you click Fix, and only when it doesn't render. With format templates on, it assigns each format post its format template instead. It never changes a template from your theme, the Site Editor or another plugin, even one named single-format-*, or a template an author chose for a post. After a theme switch, a single-format-* template the previous theme supplied can be listed, because the new theme doesn't supply it.)
+### Move from a classic theme
 
-= Migrating from Classic Theme Post Formats =
-
-Preserve post format styling when switching to block themes:
-
-**Before Migration:**
-1. Install plugin on classic theme site
-2. Leave classic theme active
-3. Open the repair tool (dry run stays on, so nothing is applied)
-4. Review the mismatches
-
-**During Migration:**
-1. Switch to block theme
-2. Activate Post Formats for Block Themes
-3. Visit Tools → Post Format Repair
-4. The page scans your posts on load
-5. Review the mismatches
-6. Uncheck Dry run, then click Apply All Suggestions
-
-**After Migration:**
-1. Check frontend display
-2. Customize styling in theme.json
-3. Create new posts with format patterns
-4. Optional: update old posts to use patterns
-
-What transfers: format assignments, post content, featured images, post meta. What changes: theme template styling becomes pattern styling, classic PHP templates become block templates. Tips: test on staging first, take database backup, check one post per format, customize theme.json colors, use patterns for new content.
+1. Back up your database and try the switch on a staging site first. Check a published post for each format you use.
+2. Switch to a block theme. Then activate **Post Formats for Block Themes**.
+3. Open **Tools → Post Format Repair** with **Dry run** checked. Review the suggestions before you apply any changes.
+4. Preview the same posts under your block theme. Your content, featured images, metadata and existing format assignments carry over. The block theme controls the layout. You can keep existing blocks and use the starter patterns for new posts.
 
 ### Check your theme
 
@@ -156,7 +140,7 @@ You’ll need WordPress 6.9 or later, PHP 8.2 or later, a block theme and JavaSc
 
 = Does this work with classic themes? =
 
-No, this plugin requires block themes with Full Site Editing. Classic themes use PHP templates incompatible with block patterns. This plugin requires block theme with theme.json, block templates in templates/ folder, and WordPress 6.9+. Consider migrating to a modern block theme like Twenty Twenty-Five.
+No. Switch to a block theme before you activate Post Formats for Block Themes. If you activate the plugin under a classic theme, it displays a notice and deactivates itself.
 
 = Will this work with my existing posts? =
 
@@ -194,19 +178,19 @@ When [Able Player](https://wordpress.org/plugins/ableplayer/) is active, the plu
 
 = How do I use the Chat format? =
 
-**You don't need a separate plugin!** Post Formats for Block Themes includes integrated Chat Log block (chatlog/conversation). Chat format works out of the box, no additional plugins required. Just select Chat format and paste conversation transcripts from Slack, Discord, Teams, WhatsApp, Signal, or Telegram.
+Choose **Chat** and paste a transcript into the included **Chat Log** block. You can use a conversation from Slack, Discord, Teams, WhatsApp, Signal or Telegram. [Follow the Chat Log example](https://courtneyr-dev.github.io/post-formats-for-block-themes/common-tasks/#publish-a-chat-transcript).
 
 = Does the Chat format work with the RSS Chat plugin? =
 
-Yes, and it is worth knowing what that means before running both. [RSS Chat](https://github.com/pfefferle/wordpress-rss-chat) publishes posts to the rss.chat network, and it decides what to send by looking for the core **chat** post format. Once RSS Chat is connected, a post you format as Chat here is also syndicated there.
+Yes. If you connect [RSS Chat](https://github.com/pfefferle/wordpress-rss-chat), it shares published posts that use the WordPress **Chat** format with the rss.chat network.
 
-Two things follow from that. Do not set the Chat format on a post just to get it syndicated, because this plugin will badge and style it as a conversation transcript, which is what the format is for. And if you leave format auto-detection on, a post that opens with a Chat Log block is given the Chat format for you, so it would be syndicated without anyone choosing that — set the format by hand on those posts, or turn detection off, if that matters to you.
+Check the format before publishing. If you start with a Chat Log block, automatic detection can set the Chat format when you save. If you want the transcript to stay on your site, choose another format yourself or turn off detection before the first save.
 
-Whether RSS Chat could route on something other than the post format is open upstream: [issue #6](https://github.com/pfefferle/wordpress-rss-chat/issues/6). RSS Chat is distributed on GitHub, not WordPress.org.
+[Follow the RSS Chat discussion about other ways to select posts](https://github.com/pfefferle/wordpress-rss-chat/issues/6). You can download RSS Chat from GitHub.
 
 = Can I change formats after creating a post? =
 
-Yes. Open the post, select the Format row in the Post tab of the sidebar, and pick a format. The new format's pattern is inserted at the top of the post and your existing blocks stay.
+Yes. Open **Format** in the Post sidebar. A new pattern goes above your existing blocks unless you choose Standard, which leaves the blocks alone.
 
 = How does auto-detection know when NOT to change my format? =
 
@@ -217,11 +201,11 @@ Detection applies once, on a post's first save, and only when you haven't chosen
 1. Choose Post Format shows the ten choices for a new post.
 2. Chat Log in the editor with a pasted conversation.
 3. The published conversation shows participants’ initials, names and timestamps.
-4. A Quote post in the editor with text and a citation.
+4. A Quote post with the quotation in the editor.
 5. A Status post with the remaining character count.
 6. Post Format Repair lists potential mismatches for a dry run.
 7. A Gallery post with six images in the editor.
-8. A Format Badge appears above the title of a published Quote post.
+8. A published Quote post with a Format Badge above the title and the source below the quotation.
 9. The Format menu in the Post sidebar with Gallery selected.
 
 == Changelog ==
@@ -238,7 +222,7 @@ Detection applies once, on a post's first save, and only when you haven't chosen
 
 ### 1.2.0
 
-* **Theme templates.** Your theme controls single posts by default, including posts with a saved format template. [Opt in to the nine format templates](https://courtneyr-dev.github.io/post-formats-for-block-themes/theme-integration/#templates--opt-in-to-plugin-defaults-or-ship-your-own) with `pfbt_register_format_templates` to restore the Default option and automatic assignment on save.
+* **Theme templates.** Your theme controls single posts by default, including posts with a saved format template. To [enable the nine format templates](https://courtneyr-dev.github.io/post-formats-for-block-themes/hooks-reference/#pfbt_register_format_templates) and restore automatic assignment on save, add `add_filter( 'pfbt_register_format_templates', '__return_true' );` to your theme.
 * **Quote blocks.** Choose Side rule (plugin) for a 4-pixel line in the quote’s text color at the start of the line. Plain quotes keep your theme’s style.
 * **Related plugins.** You can choose who controls the format for Daymark Marks. The guide also covers Games Collector compatibility.
 * **Compatibility.** Tested with WordPress 7.2.
@@ -336,11 +320,11 @@ Detection applies once, on a post's first save, and only when you haven't chosen
 
 ### 1.1.1 (December 9, 2025)
 
-* **Template picker.** Your theme’s templates stay visible. WordPress can apply a format template without listing it as a separate choice. Since 1.2.0, [your theme opts in to format templates](https://courtneyr-dev.github.io/post-formats-for-block-themes/common-tasks/#enable-the-plugins-block-templates).
+* **Template picker.** Your theme’s templates stay visible. WordPress can apply a format template without listing it as a separate choice. Since 1.2.0, [enable format templates with the registration filter](https://courtneyr-dev.github.io/post-formats-for-block-themes/hooks-reference/#pfbt_register_format_templates).
 
 ### 1.1.0 (December 8, 2025)
 
-* **Post Format block.** Show the format on a published post. All nine format templates display categories, tags and the format.
+* **Post Format block.** The display block builds on [Aaron Jorbin’s Post Format Block](https://wordpress.org/plugins/post-format-block/). All nine format templates display categories, tags and the format.
 * **Posts list.** Sort and filter posts by format. The new column uses an icon for each format. You can hide the column in Screen Options.
 * **Theme support.** The plugin combines its formats with the theme’s choices and avoids registering Chat twice. Saving template slugs keeps the selected name in sync with the editor.
 * **REST API.** The block editor can read the post format taxonomy.
@@ -406,20 +390,20 @@ Initial release of Post Formats for Block Themes. Requires WordPress 6.8+ and a 
 
 == Additional Information ==
 
-### Scripts and privacy
+#### Scripts and privacy
 
 The editor loads the controls for choosing a format. Interactive features such as Chat Log threads can also load scripts on published posts. Automatic detection runs when you first save a post without an assigned format.
 
 Chat Log saves the text in your post. Review names, messages and links before publishing. Readers, feeds and any syndication tools you use can receive the published content. [Read how Post Formats handles your data](https://courtneyr-dev.github.io/post-formats-for-block-themes/privacy-and-data/).
 
-### Help and contributions
+#### Help and contributions
 
 [Search the Post Formats support forum](https://wordpress.org/support/plugin/post-formats-for-block-themes/) or [report a reproducible problem on GitHub](https://github.com/courtneyr-dev/post-formats-for-block-themes/issues). Include your WordPress version, active theme and steps that reproduce the issue. Replace real conversations with sample text.
 
-= Credits =
+#### Credits
 
-Inspired by WordPress Twenty Thirteen theme's post format treatments. Built with WordPress Gutenberg components. Icons by Dashicons. Developed by Courtney Robertson. License: GPL v2 or later.
+Courtney Robertson developed this plugin with WordPress editor components and Dashicons. The Twenty Thirteen theme inspired its post format styles. The plugin uses the GPL v2 or later.
 
-### External services
+#### External services
 
 Chat Log parses pasted text without sending it to a chat service. A post can contain external links and embeds. Other plugins can share the post when you publish it.

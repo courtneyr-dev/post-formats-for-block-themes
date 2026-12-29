@@ -1,3 +1,4 @@
+const path = require( 'node:path' );
 const { test, expect } = require( '@playwright/test' );
 const { goToNewPost, waitForFormatModal } = require( '../accessibility/utils' );
 
@@ -107,5 +108,44 @@ for ( const [ scheme, color, background ] of [
 		const typed = await textContrast( field );
 		expect( typed.ratio, 'typed text' ).toBeGreaterThanOrEqual( 4.5 );
 		expect( placeholder.color ).toBe( typed.color );
+	} );
+
+	test( `Slack frame keeps names and timestamps readable on a ${ scheme } post`, async ( { page } ) => {
+		await page.emulateMedia( { colorScheme: scheme } );
+		await goToNewPost( page );
+		await waitForFormatModal( page );
+		const { rendered } = await page.evaluate( () => window.wp.apiFetch( {
+			path: '/wp/v2/block-renderer/chatlog/conversation',
+			method: 'POST',
+			data: {
+				context: 'edit',
+				attributes: {
+					source: 'slack',
+					deviceFrame: 'slack-app',
+					showAvatars: false,
+					rawTranscript: 'Sam  9:15 AM\nFirst line',
+				},
+			},
+		} ) );
+
+		const preview = await page.context().newPage();
+		await preview.setContent( `<article style="background:${ background };color:${ color }">${ rendered }</article>` );
+		const frame = preview.locator( '.chatlog-device-frame--slack-app' );
+		for ( const direction of [ 'ltr', 'rtl' ] ) {
+			const sheet = direction === 'ltr' ? 'style-index.css' : 'style-index-rtl.css';
+			await preview.locator( 'article' ).evaluate( ( node, dir ) => node.dir = dir, direction );
+			const style = await preview.addStyleTag( {
+				path: path.resolve( __dirname, '../../blocks/chatlog/build', sheet ),
+			} );
+			for ( const part of [ 'speaker', 'timestamp', 'body' ] ) {
+				const item = frame.locator( `.chatlog-${ part }` );
+				await expect( item ).toBeVisible();
+				await expect( item ).toHaveText( /\S/ );
+				const paint = await textContrast( item );
+				expect( paint.ratio, direction + ' ' + part ).toBeGreaterThanOrEqual( 4.5 );
+			}
+			await style.evaluate( ( element ) => element.remove() );
+		}
+		await preview.close();
 	} );
 }

@@ -19,11 +19,22 @@
 	}
 
 	.chatlog-transcript-input {
+		.components-base-control__label,
+		.components-base-control__help {
+			color: inherit;
+		}
+
 		textarea {
 			font-family: monospace;
 			font-size: 0.875rem;
 			line-height: 1.5;
 			min-height: 300px;
+
+			&::placeholder {
+				color: inherit;
+				-webkit-text-fill-color: currentColor;
+				opacity: 1;
+			}
 		}
 	}
 

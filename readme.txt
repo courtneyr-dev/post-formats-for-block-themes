@@ -13,24 +13,13 @@ Pick a post format and start with its matching pattern in any block theme. Inclu
 
 == Description ==
 
-**Post Formats for Block Themes** brings the beloved post format functionality from classic WordPress themes to modern block themes, with intelligent pattern insertion, automatic format detection, and a streamlined editing experience. It requires a block theme — on a classic theme the plugin deactivates itself with an explanatory notice.
+Choose **Chat** when you start a post (1). WordPress inserts a **Chat Log** block. Paste a conversation you have permission to share, then preview the names, initials and times (2, 3). For a quick test, use a made-up exchange between two speakers.
 
-= Why Post Formats Matter for Block Themes =
+You can also start with a quote, a gallery, a status update or any of the other WordPress post formats. Each format provides a starting pattern you can edit. You’ll need a block theme. On a classic theme, the plugin shows a notice and deactivates itself.
 
-WordPress post formats have been a powerful feature since WordPress 3.1, allowing content creators to style different types of posts distinctively—quotes appear with enhanced typography, galleries showcase images prominently, status updates feel like social media, and chat transcripts display conversations beautifully. However, with the shift to block themes and Full Site Editing, this functionality was left behind.
+[Read the Post Formats for Block Themes guide](https://courtneyr-dev.github.io/post-formats-for-block-themes/) or [follow the Chat Log example](https://courtneyr-dev.github.io/post-formats-for-block-themes/common-tasks/#publish-a-chat-transcript).
 
-**Post Formats for Block Themes solves this problem**. This plugin brings post formats into the block editor era with format-specific block patterns, automatic content detection, and accessibility-first design. Whether you're building a personal blog, portfolio, news site, or creative magazine, post formats help your content stand out.
-
-= Who This Plugin Is For =
-
-- **Bloggers** who want variety in their post presentations without creating custom templates
-- **Content creators** who publish different types of content (articles, quotes, galleries, status updates)
-- **News sites** migrating from classic themes and want to preserve post format functionality
-- **Designers and developers** building block themes who need format support built-in
-- **Accessibility-minded editors** — the format modal and Chat Log block use WordPress's accessible components and announce changes to screen readers
-- **Anyone moving from classic themes** who misses the post format features they relied on
-
-= Key Features =
+### Choose a format
 
 **10 Format-Specific Block Patterns**
 
@@ -53,11 +42,11 @@ Each WordPress post format gets a block pattern for its content type. Choosing a
 
 Supported platforms: Slack, Discord, Microsoft Teams, WhatsApp, Telegram, Signal, and generic chat transcripts. Additional text format support: SRT subtitles, VTT captions, and plain text exports from any chat application.
 
-Chat Log features: automatic platform detection, avatars (Gravatar with an initials fallback), timestamp formatting (relative, absolute, time-only), multiple display styles (bubbles, IRC, transcript, timeline), thread collapsing, participant lists, device frames, full accessibility, and RTL support.
+Chat Log uses participants’ initials for avatars. Choose bubbles, IRC, transcript or timeline, then set the timestamp format, thread display, participant list and device frame. The block supports right-to-left text.
 
 **Automatic Format Detection**
 
-Save time with intelligent format detection. The plugin analyzes your post's first block and automatically assigns the appropriate format. Gallery, Image, Video, Audio, Quote, Chat Log, and Bookmark Card blocks map to their formats; an Aside or Status paragraph maps when it carries the pattern's class. A Pullquote doesn't count as a Quote. Detection runs once, on a post's first save, and never changes a format you set.
+The first block can set the format on the first save. Gallery, Image, Video, Audio, Quote, Chat Log and Bookmark Card map to their formats. An Aside or Status paragraph needs its pattern’s class. A Pullquote doesn’t count as a Quote. The plugin keeps a format you choose yourself.
 
 **Format Selection Modal**
 
@@ -82,72 +71,32 @@ Format styles use `--pfbt-*` CSS custom properties that resolve through your the
 **Also Included**
 
 * Settings → Post Formats picks the icon set for the Format Icon block.
-* Tools → Post Format Templates turns on single-post templates per format.
+* A theme can [opt in to format templates](https://courtneyr-dev.github.io/post-formats-for-block-themes/theme-integration/#templates--opt-in-to-plugin-defaults-or-ship-your-own). The plugin leaves your theme’s templates in place by default.
 * The Format Badge and Format Icon blocks show a post's format. Block Hooks can place the badge before the post title.
 * Opt-in block style variations for Image, Gallery, and Quote blocks. Both feature flags (`image_gallery_styles`, `quote_styles`) are off by default.
 * Query Loop variations "Format archive: Quote", "Link" and "Status" list one format's posts on any page or template.
 * Abilities API support, including read abilities for MCP clients on WordPress 6.9+ (see the 1.1.10 changelog).
 
-= How to Use Post Formats in Block Themes =
+### Change a format
 
-**Creating Your First Formatted Post:**
-1. Navigate to Posts → Add New
-2. Format selection modal appears automatically
-3. Click your desired format (e.g., "Quote")
-4. The format's pattern is inserted
-5. Add content within the pattern
-6. Publish your formatted post
+In the **Post** sidebar, open **Format** and choose another format (9). The new pattern appears above your existing blocks. Preview the post to decide which blocks to keep.
 
-**Mid-Edit Format Switching:**
-1. Open the Post tab in the right sidebar
-2. Select the Format row
-3. Choose a new format
-4. The new pattern is inserted at the top; your existing blocks stay
+### Try a quote
 
-**Using Auto-Detection:**
-1. Start a new post without selecting a format
-2. Add content (e.g., insert a gallery block)
-3. Save as draft or publish
-4. Plugin automatically detects Gallery format
-5. Format is assigned without manual action
+Choose **Quote**, enter the quotation and add its source in the citation field (4). Check the preview. If your theme shows the Format Badge, it can appear above the title (8).
 
-= How to Create a Quote Post =
+### Paste a chat
 
-Showcase quotations and citations beautifully:
+1. Start a Chat post or add the **Chat Log** block to a draft.
+2. Paste the conversation. For Teams, open the downloaded `.vtt` transcript and copy its text.
+3. Check the platform. If detection picked the wrong one, select it under **Display Settings**.
+4. Choose the display style and timestamp format. Preview the post to check speakers, times and thread replies before you share it.
 
-1. Select Quote format from the modal
-2. The Quote pattern loads with a Quote block
-3. Type or paste your quote
-4. Add the source or attribution below the quote
-5. Optional: Add commentary below the quote
-6. Customize styling via Global Styles
-7. Publish your quote post
+You can collapse threaded replies. The parser skips reaction counts and reply indicators in the pasted text.
 
-= How to Display Chat Conversations =
+### Detect a format on the first save
 
-Turn conversation transcripts into readable, attractive content:
-
-1. Select Chat format when creating new post
-2. Chat Log block inserts automatically
-3. Copy conversation text from Slack, Discord, WhatsApp, etc. For a Teams meeting, copy the text of the transcript you download as a .vtt file
-4. Paste into Chat Log block—platform detection is automatic
-5. Configure display options: style, avatars, timestamps, threads, device frame
-6. Preview the formatted conversation
-7. Publish your beautiful chat transcript
-
-Threaded replies are grouped and can be collapsed. Reaction counts and reply indicators in pasted text are skipped.
-
-= How to Automatically Detect Post Formats =
-
-Let the plugin handle format assignment:
-
-1. Create new post without selecting format
-2. Add content normally (gallery, video, quote, etc.)
-3. Save draft or publish—detection runs on save
-4. Check the Format row in the sidebar for the detected format
-5. Change it there if you want a different one
-
-Detection rules: the first block decides. Gallery block = Gallery format, Video = Video, Quote block = Quote (a Pullquote doesn't count). Detection runs once per post.
+Start a post without choosing a format. Insert a Gallery, Video or Quote block first and save the draft. Check **Format** in the sidebar. A Pullquote doesn’t trigger the Quote format. Detection runs once for each post.
 
 = How to Repair Mismatched Formats =
 
@@ -188,59 +137,20 @@ Preserve post format styling when switching to block themes:
 
 What transfers: format assignments, post content, featured images, post meta. What changes: theme template styling becomes pattern styling, classic PHP templates become block templates. Tips: test on staging first, take database backup, check one post per format, customize theme.json colors, use patterns for new content.
 
-= Block Theme Compatibility Guide =
+### Check your theme
 
-**What Makes a "Block Theme":**
-Block themes use block templates (.html files) and theme.json instead of PHP templates. Key characteristics: templates/ folder with .html files, theme.json file, Full Site Editing support, activated via Appearance → Themes. Learn more in the [WordPress Block Theme documentation](https://developer.wordpress.org/themes/block-themes/).
-
-**Why Classic Themes Aren't Supported:**
-Classic themes use PHP template files which conflict with block-based patterns. This plugin requires block pattern support, block templates, theme.json styling, and block editor integration. If you prefer using a classic theme with post format support, consider using the [Twenty Thirteen theme](https://wordpress.org/themes/twentythirteen/) which includes excellent built-in post format styling.
-
-**Recommended Compatible Block Themes:**
-Twenty Twenty-Five, Twenty Twenty-Four, Twenty Twenty-Three, Block themes from Automattic (Blank Canvas, Pendant), most modern block themes on WordPress.org.
-
-**Theme.json Integration:**
-The plugin reads color palette, typography, spacing, and border styles from your theme.json. Format styles automatically adapt. To customize, edit your theme.json color and typography settings.
-
-= Documentation =
-
-Full user documentation — installation, settings, common tasks, troubleshooting, privacy, and a Playground preview guide — lives at [courtneyr-dev.github.io/post-formats-for-block-themes](https://courtneyr-dev.github.io/post-formats-for-block-themes/). Developers extending formats, detection, or styling should start with the [hooks reference](https://courtneyr-dev.github.io/post-formats-for-block-themes/hooks-reference/).
+Open **Appearance → Editor** to see your block theme’s templates. To change the layout of one format, [read the theme integration guide](https://courtneyr-dev.github.io/post-formats-for-block-themes/theme-integration/). Developers can [look up format, detection and style hooks](https://courtneyr-dev.github.io/post-formats-for-block-themes/hooks-reference/).
 
 *Testing on a disposable site:* Use the [WordPress post format test cases](https://github.com/courtneyr-dev/indieweb-test-data/tree/main/cases/post-formats) to import synthetic examples.
 
 == Installation ==
 
-= Minimum Requirements =
+You’ll need WordPress 6.9 or later, PHP 8.2 or later, a block theme and JavaScript in your browser.
 
-* WordPress 6.9 or higher
-* PHP 8.2 or higher
-* A block theme (Classic themes not supported)
-* JavaScript enabled in browser
-
-= Automatic Installation =
-
-1. Log in to WordPress admin
-2. Navigate to **Plugins → Add New**
-3. Search for **"Post Formats for Block Themes"**
-4. Click **"Install Now"** then **"Activate"**
-5. Create a new post—format selection modal will appear
-
-= Manual Installation =
-
-1. Download plugin ZIP from WordPress.org
-2. Go to **Plugins → Add New → Upload Plugin**
-3. Choose ZIP file and click **"Install Now"**
-4. Click **"Activate Plugin"**
-5. Create a new post to start using formats
-
-= After Activation =
-
-1. Create test post (Posts → Add New)
-2. See format modal with all 10 formats
-3. Choose a format to insert its pattern
-4. Add content within pattern structure
-5. Publish your formatted post
-6. Optional: Run repair tool (Tools → Post Format Repair)
+1. Open **Plugins → Add Plugin** and search for **Post Formats for Block Themes**. If you have the plugin ZIP, choose **Upload Plugin** and select it.
+2. Select **Install Now**, then **Activate**.
+3. Start a draft. Choose a format (1), add some content and preview the result.
+4. To review older posts, open **Tools → Post Format Repair**. Leave **Dry run** checked while you review the suggestions (6).
 
 == Frequently Asked Questions ==
 
@@ -250,11 +160,11 @@ No, this plugin requires block themes with Full Site Editing. Classic themes use
 
 = Will this work with my existing posts? =
 
-Yes! Use **Post Format Repair Tool** (Tools → Post Format Repair) to scan existing posts and automatically detect appropriate formats based on content. Tool analyzes first block and suggests matching format. Review before applying repairs. Tool saves a revision and changes the format assignment, not the post content.
+Open **Tools → Post Format Repair**. Review the suggestions with **Dry run** checked. Applying a suggestion saves a revision and changes the assigned format. Your post text stays the same.
 
 = What happens if I deactivate or delete the plugin? =
 
-Content remains safe: format assignments stay in database, pattern blocks remain as standard blocks, Chat Log blocks show as "unsupported block" (content preserved), no data lost. If you reactivate, all functionality returns immediately.
+Deactivating the plugin keeps your posts and format choices in the database. WordPress still recognizes the core blocks in your patterns. The editor marks Chat Log as unsupported until you reactivate the plugin.
 
 Deleting the plugin also removes its settings and its record of detected and repaired formats. It keeps your posts, their formats and templates, the links you typed for Link posts, and the synced patterns.
 
@@ -304,264 +214,151 @@ Detection applies once, on a post's first save, and only when you haven't chosen
 
 == Screenshots ==
 
-1. Format selection modal with post format cards shown when creating a new post
-2. Chat Log block in the editor with a pasted conversation transcript
-3. A published chat post on the frontend with avatars, usernames, and timestamps
-4. A quote format post in the editor
-5. A status format post in the editor with the character counter
-6. The Post Format Repair tool under Tools, listing posts whose format doesn't match their content
-7. A gallery format post in the editor with the gallery block in a responsive grid
-8. The Format Badge before a post title on the frontend of a quote post
-9. The Format control in the editor sidebar with all ten formats listed, to switch a post's format mid-edit
+1. Choose Post Format shows the ten choices for a new post.
+2. Chat Log in the editor with a pasted conversation.
+3. The published conversation shows participants’ initials, names and timestamps.
+4. A Quote post in the editor with text and a citation.
+5. A Status post with the remaining character count.
+6. Post Format Repair lists potential mismatches for a dry run.
+7. A Gallery post with six images in the editor.
+8. A Format Badge appears above the title of a published Quote post.
+9. The Format menu in the Post sidebar with Gallery selected.
 
 == Changelog ==
 
-= 1.3.0 =
+### 1.3.0
 
-* Fixed: the Chat Log block no longer drops the second line of a short message, or lines that start with an emoji shortcode or "+1". Published chats show the missing lines after you update, with no need to save them again.
-* Fixed: the Chat Log block reads chats copied from Discord, the `.vtt` transcripts Teams exports, and caption times without hours. It keeps AM and PM when the time is on its own line.
-* Fixed: synced patterns you edited, renamed or recategorized stay that way when you update or reactivate. Patterns you never touched still get updates.
-* Fixed: the block inserter lists the Post Format block by that name, not "Formats".
-* Fixed: Settings → Post Formats shows "Settings saved." once. Format names in the Repair Tool and template names in the Site Editor follow your site's language. Screen readers can tell Chat Log regions apart by name.
-* Added: deleting the plugin removes its settings and working notes from every site in a network. Your posts, formats, typed links and synced patterns stay.
-* Changed: ten abilities that change nothing are marked read-only, so REST clients must call them with GET; POST returns a 405. The 403 for a post you can't read or edit now has the code `rest_ability_cannot_execute`. The [full list of changes](https://github.com/courtneyr-dev/post-formats-for-block-themes/blob/main/CHANGELOG.md) names all ten.
+* **Missing chat lines.** Chat Log keeps short second lines and lines that start with an emoji shortcode or `+1`. Updating restores those lines in published chats without another save.
+* **Discord and Teams transcripts.** [Paste a chat transcript](https://courtneyr-dev.github.io/post-formats-for-block-themes/common-tasks/#publish-a-chat-transcript) from Discord or a Teams `.vtt` export. Chat Log reads caption times without hours and keeps AM or PM on a separate line.
+* **Your pattern edits.** Changes to a synced pattern’s content, name or category survive updates and reactivation. Unedited patterns still receive updates.
+* **Block search.** Look for Post Format in the inserter. The old label was Formats.
+* **Editor feedback.** Settings → Post Formats shows one save confirmation. The Repair Tool and Site Editor use translated names. Each Chat Log region has a name that screen readers can announce.
+* **Plugin removal.** Deleting the plugin clears settings and working notes on every site in the network. Your posts, formats, typed links and synced patterns stay in place.
+* **REST clients.** Use GET for the [ten read-only abilities](https://github.com/courtneyr-dev/post-formats-for-block-themes/blob/main/CHANGELOG.md#130---2026-12-28). POST returns HTTP 405. If you can’t read or edit a post, HTTP 403 now carries the code `rest_ability_cannot_execute`.
 
-= 1.2.0 =
-* Added: Daymark Mark format ownership setting and Games Collector compatibility documentation.
-* Tested with WordPress 7.2.
-* Changed: the plugin no longer adds format templates to your theme. The nine single-format-* templates, their "Default" option and their automatic assignment on save are off unless the theme returns true from `pfbt_register_format_templates`. Posts that saved a format template show the theme's single template.
-* Added: a "Side rule (plugin)" style for the Quote block: a 4px rule in the quote's text color on the inline-start side. A plain Quote keeps your theme's styling.
+### 1.2.0
 
-= 1.1.12 =
+* **Theme templates.** Your theme controls single posts by default, including posts with a saved format template. [Opt in to the nine format templates](https://courtneyr-dev.github.io/post-formats-for-block-themes/theme-integration/#templates--opt-in-to-plugin-defaults-or-ship-your-own) with `pfbt_register_format_templates` to restore the Default option and automatic assignment on save.
+* **Quote blocks.** Choose Side rule (plugin) for a 4-pixel line in the quote’s text color at the start of the line. Plain quotes keep your theme’s style.
+* **Related plugins.** You can choose who controls the format for Daymark Marks. The guide also covers Games Collector compatibility.
+* **Compatibility.** Tested with WordPress 7.2.
 
-* Fixed: Chat Log "Thread replies" buttons expand and collapse threads again. The block's script now loads as a script module, and the thread state renders on the server. The old fallback script (`view.js`) is removed; WordPress 6.9 is the minimum.
-* Fixed: collapsed Chat Log threads stay readable in feeds and without JavaScript, then collapse once the page loads.
-* Fixed: the Chat format card and the Chat Log block no longer claim DOC, HTML or RTF support. Paste the text instead (#51). The WebVTT, SubRip and plain-text source choices are kept when you save. Chat Log editor strings are now translatable under the plugin's text domain.
-* Fixed: Discord frame timestamps use the higher-contrast color from 1.1.8, which the compiled stylesheet had missed. The thread button meets the 24px target size.
-* Added: three Query Loop variations, "Format archive: Quote", "Format archive: Link" and "Format archive: Status", for listing one format's posts on any page or template. Each post shows its own date.
-* Developers: a CI job loads Post Kinds for IndieWeb with this plugin and checks that the `post-formats/format-data` block bindings source has one owner.
+### 1.1.12
 
-= 1.1.11 =
+* **Thread controls.** Chat Log "Thread replies" buttons expand and collapse threads again. The block's script now loads as a script module, and the thread state renders on the server. The old fallback script (`view.js`) is removed. WordPress 6.9 is the minimum.
+* **Collapsed replies.** Collapsed Chat Log threads stay readable in feeds and without JavaScript, then collapse once the page loads.
+* **Chat labels.** The Chat format card and Chat Log block no longer [list DOC, HTML or RTF as supported formats](https://github.com/courtneyr-dev/post-formats-for-block-themes/issues/51). Paste your transcript as text. The editor remembers WebVTT, SubRip and plain-text choices and uses the plugin’s translations.
+* **Discord timestamps.** Discord frame timestamps use the higher-contrast color from 1.1.8, which the compiled stylesheet had missed. The thread button meets the 24px target size.
+* **Query Loop.** Three Query Loop variations, "Format archive: Quote", "Format archive: Link" and "Format archive: Status", for listing one format's posts on any page or template. Each post shows its own date.
+* **Theme testing.** A CI job loads Post Kinds for IndieWeb with this plugin and checks that the `post-formats/format-data` block bindings source has one owner.
 
-* Changed: readme and screenshots refreshed to match the plugin. Removed claims about a custom Format Switcher panel, locked first blocks, a "Scan All Posts" button, and a Pullquote-based Quote pattern, none of which exist; corrected the descriptions of auto-detection, the repair tool, and Podlove and Able Player support; added the settings page, format templates, Format Badge and Icon blocks, and style variations. New screenshots 1 to 5.
+### 1.1.11
 
-= 1.1.10 =
+* **Readme and screenshots.** Five new images show how the editor works. The guide now covers settings, format templates, Format Badge, Format Icon and block styles.
+* **Corrected instructions.** Updated the steps for automatic detection and repair, plus notes on Podlove and Able Player. Removed references to a custom sidebar, locked blocks, a Scan All Posts button and a Pullquote pattern.
 
-* Changed: fourteen read abilities (list-formats, get-post-format, suggest-format, mf2-markup and others) are now available to MCP clients through the MCP Adapter's default server.
-* Security: the switch-format and repair-formats abilities are no longer exposed over MCP. They still work through the REST API and PHP with the same permission checks.
-* Changed: detect-format and get-format-stats are annotated as read-only.
+### 1.1.10
 
-= 1.1.9 =
+* **Read access.** Fourteen read abilities (list-formats, get-post-format, suggest-format, mf2-markup and others) are now available to MCP clients through the MCP Adapter's default server.
+* **Editing permissions.** The switch-format and repair-formats abilities are no longer exposed over MCP. They still work through the REST API and PHP with the same permission checks.
+* **Ability names.** `detect-format` and `get-format-stats` are annotated as read-only.
 
-* Fixed: the Lightbox Slideshow gallery variation's dialog now fills the screen. Since 1.1.8 it opened as a small box in the top-left corner, because a native dialog keeps the browser's fit-content width; the page behind it is dimmed again.
-* Fixed: a closed Lightbox Slideshow dialog no longer stays painted on the page after the first open and close.
+### 1.1.9
 
-= 1.1.8 =
+* **Slideshow controls.** The Lightbox Slideshow gallery variation's dialog now fills the screen. Since 1.1.8 it opened as a small box in the top-left corner, because a native dialog keeps the browser's fit-content width. The page behind it is dimmed again.
+* **Closed dialog.** A closed Lightbox Slideshow dialog no longer stays painted on the page after the first open and close.
 
-* Changed: Lightbox Slideshow gallery variation (opt-in through the `image_gallery_styles` flag) now injects a real `<button class="pfbt-lightbox-trigger">` per image (instead of a tabindex-focusable figure) and opens a native `<dialog>` via `.showModal()`, so Escape-to-close and Tab focus cycling come from the browser and focus returns to the button that opened it.
-* Changed: removed the hardcoded large font size from the Status format pattern's paragraph; size now comes from a theme-paintable `--pfbt-format-status-font-size` CSS custom property.
-* Changed: removed leftover empty placeholder paragraphs from the Aside, Audio, Chat, Gallery, Image, Link, Quote, Standard, and Video format patterns, and added a front-end-only filter that strips any future empty paragraph so it never reaches visitors or screen readers as a blank line.
-* Changed: the Link format's fallback markup no longer includes an empty, non-functional anchor element.
-* Changed: Aside, Quote, and Status (title-less formats) now include a visually-hidden heading so every post has a real `h1`/`h2` for screen readers and document outline.
-* Changed: Chat Log block's Discord device-frame timestamp color now meets WCAG AA contrast (was 2.54:1, now roughly 6:1), and its container's ARIA role changed from `log` to `region`.
-* Changed: the Status archive/single author avatar is now marked decorative for screen readers, since the adjacent author name link already conveys the same information.
-* Changed: the Filter Tags gallery variation's chip bar role changed from `toolbar` to `group`, matching its actual (non-roving) keyboard behavior.
-* Fixed: pressing Escape now dismisses an open Lookbook Hotspots popover.
-* Fixed: pairing images in the Before/After Pairs gallery variation no longer drops a caption's text from the DOM.
+### 1.1.8
 
-= 1.1.7 =
+* **Gallery slideshow.** With `image_gallery_styles` on, each image in a Lightbox Slideshow has a button. Tab stays inside the open dialog. Escape closes it and returns focus to the button.
+* **Text size.** Removed the hardcoded large font size from the Status format pattern's paragraph. Size now comes from a theme-paintable `--pfbt-format-status-font-size` CSS custom property.
+* **Format patterns.** Removed leftover empty placeholder paragraphs from the Aside, Audio, Chat, Gallery, Image, Link, Quote, Standard, and Video format patterns, and added a front-end-only filter that strips any future empty paragraph so it never reaches visitors or screen readers as a blank line.
+* **Link fallback.** The Link format's fallback markup no longer includes an empty, non-functional anchor element.
+* **Title display.** Aside, Quote, and Status (title-less formats) now include a visually-hidden heading so every post has a real `h1`/`h2` for screen readers and document outline.
+* **Discord frame.** Chat Log block's Discord device-frame timestamp color now meets WCAG AA contrast (was 2.54:1, now roughly 6:1), and its container's ARIA role changed from `log` to `region`.
+* **Status posts.** The Status archive/single author avatar is now marked decorative for screen readers, since the adjacent author name link already conveys the same information.
+* **Gallery filters.** The Filter Tags gallery variation's chip bar role changed from `toolbar` to `group`, matching its actual (non-roving) keyboard behavior.
+* **Escape key.** Pressing Escape now dismisses an open Lookbook Hotspots popover.
+* **Before and After.** Pairing images in the Before/After Pairs gallery variation no longer drops a caption's text from the DOM.
 
-* Security: `post-formats/mf2-markup`, `post-formats/mf2-validate`, `post-formats/posse-prepare`, and `post-formats/get-post-format` checked only a sitewide capability (`read` or `edit_posts`), not whether the caller could act on the specific post ID they supplied — a Subscriber could read a private post's content through mf2-markup, or a Contributor could run posse-prepare against another user's draft. All four now run their `post_id` through a shared guard that checks `read_post`/`edit_post` on that post before returning anything; a missing or invalid post now returns error code `pfbt_not_found` (was `invalid_post`), and a failed capability check returns `pfbt_forbidden`.
-* Security: that same guard also closes a second gap — `read_post` maps to the primitive `read` capability for any published post regardless of a post password, so any logged-in user could read a password-protected post's content through mf2-markup. The guard now denies that unless the caller can also edit the post.
-* Security: `post-formats/get-format-signals` had its permission callback set to always allow; it now requires the `read` capability like the plugin's other abilities.
-* Fixed: removed an unused editor nonce that was generated on every editor load, localized to JavaScript, and never verified or consumed anywhere.
-* Fixed: deactivating and reactivating the plugin now restores a synced pattern you hand-deleted, the same as it did in 1.1.6 — deactivation clears the stored plugin version, so the next visit to wp-admin after reactivation re-registers any pattern that's missing.
-* Changed: the ten format patterns previously ran on the `init` hook, on every admin, admin-ajax, or REST request, gated by a one-week transient rather than by the plugin version — so roughly every week they'd re-run and overwrite any pattern you'd hand-edited back to the plugin's built-in default. They're now (re)created only on the first wp-admin visit after the plugin version changes, once per version rather than once a week, so updating to 1.1.7 overwrites a hand-edited pattern once and leaves it alone afterward. Activation no longer creates patterns or records the plugin version directly, since its hook can fire before the plugin's own classes are guaranteed loaded; that recording now happens only once the patterns it corresponds to actually exist. `pfbt_register_patterns()` remains as a deprecated wrapper, guarded against a missing `PFBT_Pattern_Manager` class, so third-party code still calling it by name does not fatal.
+### 1.1.7
 
-= 1.1.6 =
+* **Post permissions.** `post-formats/mf2-markup`, `post-formats/mf2-validate`, `post-formats/posse-prepare` and `post-formats/get-post-format` now check whether you can read or edit the requested post. A sitewide role alone used to allow access to private posts or another author’s draft.
+* **Permission errors.** These four abilities return `pfbt_not_found` for missing or invalid posts, replacing `invalid_post`. They return `pfbt_forbidden` when you lack permission.
+* **Password-protected posts.** The same four abilities require permission to edit the post. Previously, a signed-in reader could retrieve the content through `mf2-markup` without the post password.
+* **Format statistics.** `post-formats/get-format-signals` had its permission callback set to always allow. It now requires the `read` capability like the plugin's other abilities.
+* **Removed nonce.** Removed an unused editor nonce that was generated on every editor load, localized to JavaScript, and never verified or consumed anywhere.
+* **Pattern reactivation.** Deactivating and reactivating the plugin now restores a synced pattern you hand-deleted, the same as it did in 1.1.6. Deactivation clears the stored plugin version, so the next visit to wp-admin after reactivation re-registers any pattern that's missing.
+* **Synced patterns.** Version 1.1.7 replaces edits to the ten built-in patterns once, on the first visit to the dashboard after an update. The previous weekly reset is gone. Later edits stay in place until another plugin update.
+* **Pattern registration.** The plugin records the version after creating the patterns. The deprecated `pfbt_register_patterns()` wrapper checks that `PFBT_Pattern_Manager` exists before it runs.
 
-* Fixed: format icon sprites now ship in packaged builds — every released install rendered format icons as empty boxes. Props @derintolu.
-* Fixed: the ActivityPub integration no longer emits PHP warnings when its filters receive a post ID instead of a post object. Props @derintolu.
-* Fixed: the packaged zip no longer fatals on activation due to files missing from the build.
-* Fixed: creating a post no longer triggers an "Undefined array key" warning, and the Site Editor no longer loads an empty Default template — the Default option stays where it belongs, in the editor's template list. Props @tjcafferkey.
-* Fixed: the Format Badge block registers in the editor without JavaScript on WordPress 7.0+, ending the "your site doesn't include support for this block" placeholder. Props @tjcafferkey.
-* Fixed: the get-format-stats ability declares its MCP resource URI correctly.
-* Changed: tested up to WordPress 7.1, verified against a real 7.1 install.
-* Dev: new regression tests guard the template query contract and the Format Badge supports; the abilities registry fixes from the previous cycle are covered by tests.
+### 1.1.6
 
-= 1.1.5 =
+* **Missing format icons.** The plugin ZIP now includes the missing images, so readers see format icons in place of empty boxes. Props to [@derintolu for the icon report](https://github.com/courtneyr-dev/post-formats-for-block-themes/issues/24) and [the packaging fix](https://github.com/courtneyr-dev/post-formats-for-block-themes/pull/25). [Choose an icon style](https://courtneyr-dev.github.io/post-formats-for-block-themes/common-tasks/#change-the-format-icon-style).
+* **ActivityPub warnings.** The integration accepts a post ID as well as a post object. Props to [@derintolu for reporting the PHP warnings](https://github.com/courtneyr-dev/post-formats-for-block-themes/issues/26) and [fixing the callbacks](https://github.com/courtneyr-dev/post-formats-for-block-themes/pull/27).
+* **Activation.** The ZIP includes the files the plugin needs to start.
+* **Default template.** Creating a post no longer triggers an undefined array key warning. The Default option stays in the template picker without loading a blank template in the Site Editor. Props to [@tjcafferkey for the template fix](https://github.com/courtneyr-dev/post-formats-for-block-themes/pull/31).
+* **Format Badge.** WordPress 7.0 and later recognize this block in the editor without JavaScript. Props to [@tjcafferkey for diagnosing and fixing registration](https://github.com/courtneyr-dev/post-formats-for-block-themes/pull/32).
+* **Developer tools.** The `get-format-stats` ability declares its MCP resource URI. Tests cover template queries, Format Badge support and registration of the abilities.
+* **Compatibility.** Tested with WordPress 7.1.
 
-**Everything since 1.1.4, consolidated.** The 1.2.x and 2.x lines were GitHub-only releases that never reached WordPress.org; the plugin's public numbering continues from 1.1.4. Full per-release history lives in CHANGELOG.md on GitHub.
+### 1.1.5
 
-* New: format styling system built on a `--pfbt-*` design token contract — the plugin owns layout, your theme owns paint. If you customized the old `--wp--preset--color--format-*` tokens, rename them to `--pfbt-format-*`; uncustomized sites see no visible change.
-* New: Format Badge and Format Icon blocks, a Block Bindings source (`post-formats/format-data`), SVG icon sets with a settings-page picker, and Chat Log front-end interactivity with thread grouping.
-* New: 52 opt-in block style variations — 16 image, 20 gallery, 16 quote/pullquote — behind the `image_gallery_styles` and `quote_styles` feature flags (default off). All variation colors resolve through the token contract, so palette-mapped styles follow the active theme automatically.
-* New: 20 display patterns and 18 opt-in block templates covering all nine non-standard formats, plus the Tools → Post Format Repair screen.
-* New: WordPress Abilities API integration with core, IndieWeb (microformats2, POSSE, webmention), and AI format-suggestion abilities, all behind feature flags.
-* Changed: automatic format detection is back with apply-once semantics — it applies once on first save from content and never overrides a manual choice.
-* Changed: requires WordPress 6.9 or newer; tested up to 7.0.
-* Fixed: template registration no longer leaks single-post markup onto the homepage, pages, or archives on heavily-themed sites.
-* Fixed: theme.json merging is additive — the active theme's palette, gradients, and templates are preserved.
-* Fixed: Post Kinds for IndieWeb integration registers after the kind taxonomy exists and maps all 24 default kinds.
-* Fixed: style variation CSS loads on block-theme front ends; Quote and Video patterns no longer trigger the editor recovery prompt; debug logging is gated behind WP_DEBUG.
+* **Directory numbering.** This release collects the GitHub-only 1.2.x and 2.x changes since the directory’s 1.1.4. [Read the full release history](https://github.com/courtneyr-dev/post-formats-for-block-themes/blob/main/CHANGELOG.md).
+* **Theme styling.** The plugin sets the layout and your theme supplies the colors. If you changed `--wp--preset--color--format-*` values, rename those properties to `--pfbt-format-*`. The default appearance stays the same.
+* **Format blocks.** Format Badge and Format Icon blocks, a Block Bindings source (`post-formats/format-data`), SVG icon sets with a settings-page picker, and Chat Log front-end interactivity with thread grouping.
+* **Block styles.** Choose from 52 variations (16 image, 20 gallery and 16 quote or pullquote) behind the `image_gallery_styles` and `quote_styles` feature flags (default off). All variation colors resolve through the token contract, so palette-mapped styles follow the active theme automatically.
+* **Templates and patterns.** 20 display patterns and 18 opt-in block templates covering all nine non-standard formats, plus the Tools → Post Format Repair screen.
+* **WordPress abilities.** WordPress Abilities API integration with core, IndieWeb (microformats2, POSSE, webmention), and AI format-suggestion abilities, all behind feature flags.
+* **Automatic detection.** The first save sets a format from the content. It leaves your manual choice in place.
+* **Requirements.** Requires WordPress 6.9 or newer. Tested up to 7.0.
+* **Template selection.** Template registration no longer leaks single-post markup onto the homepage, pages, or archives on heavily-themed sites.
+* **Theme settings.** The `theme.json` merging is additive. The active theme's palette, gradients, and templates are preserved.
+* **Post Kinds.** Post Kinds for IndieWeb integration registers after the kind taxonomy exists and maps all 24 default kinds.
+* **Style loading.** Style variation CSS loads on block-theme front ends. Quote and Video patterns no longer trigger the editor recovery prompt. Debug logging is gated behind WP_DEBUG.
 
-= 1.1.4 - 2025-12-19 =
+### 1.1.4 (December 19, 2025)
 
-**Bug Fixes**
+* **Blank templates.** Your theme keeps its content width, wide width and spacing presets. The plugin removed the conflicting `appearanceTools` setting and now limits its `theme.json` additions to format colors.
 
-* **Fixed:** Critical issue where plugin's theme.json was overriding theme layout settings (contentSize, wideSize), causing blank templates
-* **Fixed:** Plugin no longer overrides theme spacing settings (spacingSizes)
-* **Fixed:** Removed appearanceTools setting that could conflict with theme settings
+### 1.1.3 (December 18, 2025)
 
-**Changes**
+* **Pattern performance.** The plugin caches pattern registration, skips it on public pages and updates a pattern only when the content changes. This release limited synced patterns to three revisions and cleared the cache on deactivation.
+* **Editor fixes.** Choosing a format inserts one pattern. Status posts show one character counter. The Aside icon appears in the Posts list, and the Settings link opens Post Format Repair.
+* **Simpler patterns.** Status and Aside start with a paragraph. Other patterns use a primary block and a paragraph without a surrounding Group.
+* **Post Format block.** The script waits for the editor, checks for an icon and declares its dependencies. This prevents an error during startup.
 
-* **Changed:** Simplified theme.json to only include format-specific color palette additions
-* **Changed:** Plugin now respects all theme layout and spacing settings
+### 1.1.2 (December 11, 2025)
 
-= 1.1.3 - 2025-12-18 =
+* **Template choices.** The Default option clears an assignment. The picker lists the theme’s Single template, shows the saved selection and uses the correct template for Standard posts.
+* **Editor controls.** Removed a second format selector. The Status character count moved into an editor notice.
+* **Developer tools.** Added template assignment logging and a `rest_prepare_post` filter so the REST response reflects the saved template, including the default.
 
-**Performance**
+### 1.1.1 (December 9, 2025)
 
-* **Fixed:** Critical performance issue with revision queries on sites with many synced patterns
-* **Added:** Transient-based caching for pattern registration to avoid unnecessary database operations
-* **Added:** Pattern registration now skipped entirely on front-end for better performance
-* **Added:** Pattern updates only occur when content has actually changed
-* **Added:** Revision limiter for wp_block post type (limits to 3 revisions to prevent database bloat)
+* **Template picker.** Your theme’s templates stay visible. WordPress can apply a format template without listing it as a separate choice. Since 1.2.0, [your theme opts in to format templates](https://courtneyr-dev.github.io/post-formats-for-block-themes/common-tasks/#enable-the-plugins-block-templates).
 
-**New Features**
+### 1.1.0 (December 8, 2025)
 
-* **Added:** "Settings" link on Plugins page that links to Post Format Repair tool for easy access
+* **Post Format block.** Show the format on a published post. All nine format templates display categories, tags and the format.
+* **Posts list.** Sort and filter posts by format. The new column uses an icon for each format. You can hide the column in Screen Options.
+* **Theme support.** The plugin combines its formats with the theme’s choices and avoids registering Chat twice. Saving template slugs keeps the selected name in sync with the editor.
+* **REST API.** The block editor can read the post format taxonomy.
+* **Packaging and tests.** Removed debug logging and development files, escaped the admin columns and corrected Plugin Check findings. Added PHP compatibility checks, accessibility tests and setup instructions for PHPCS, PHPStan and PHPUnit.
 
-**Bug Fixes**
+### 1.0.0
 
-* **Fixed:** Duplicate pattern insertion when selecting format from modal (patterns were being inserted twice)
-* **Fixed:** Status format character counter appearing twice in editor
-* **Fixed:** Aside format icon not displaying in Posts admin list (changed from `dashicons-aside` to `dashicons-format-aside`)
-* **Fixed:** JavaScript error "Cannot read properties of undefined (reading 'postCategories')" in block editor
-* **Fixed:** Pattern transient now cleared on plugin deactivation to ensure fresh patterns on reactivation
+* **Ten post formats.** Choose a format when you start a post. Each choice opens a matching pattern. The plugin checks for a block theme during activation.
+* **Detection and repair.** Automatic detection checks the first block on save. Tools → Post Format Repair helps you review existing posts.
+* **Status posts.** A counter tracks the 280-character limit.
+* **Chat Log.** Paste conversations from Slack, Discord, Teams, Telegram, WhatsApp or Signal. Display them as bubbles, IRC, a transcript or a timeline.
+* **Link posts.** The Link format works with Bookmark Card and has a fallback when that plugin is inactive.
+* **Editor access.** The controls support keyboard navigation, screen reader announcements, translations and right-to-left text. The styles use theme properties.
+* **Filters and actions.** The initial hooks include `pfbt_registered_formats`, `pfbt_detected_format`, `pfbt_pattern_content`, `pfbt_format_detected`, `pfbt_format_repaired` and `pfbt_format_changed`.
 
-**Improvements**
+### Community reports
 
-* **Changed:** Simplified all format patterns by removing unnecessary wrapper Group blocks
-* **Changed:** Status pattern now uses single paragraph with `status-paragraph` class
-* **Changed:** Aside pattern now uses single paragraph (no wrapper)
-* **Changed:** All other format patterns now use primary block + paragraph structure for cleaner editing
-
-**Security**
-
-* **Added:** `domReady` wrapper for Post Format Block to prevent race conditions
-* **Added:** Null check with fallback icon for safer script initialization
-* **Added:** Asset file for Post Format Block script dependencies
-
-= 1.1.2 - 2025-12-11 =
-
-**New Features**
-
-* **Added:** "Default" template option in template chooser that explicitly clears template assignment and uses default template hierarchy
-* **Added:** Comprehensive logging system for tracking template assignment and REST API behavior for easier debugging
-
-**Improvements**
-
-* **Improved:** Simplified editor UI by removing duplicate "Post Format" dropdown from sidebar - now uses WordPress's built-in format selector in Status & visibility panel
-* **Improved:** Status format character counter moved from sidebar panel to editor notice for cleaner UI
-* **Improved:** Format selection modal now clearly shows "Standard (Single Template)" option with descriptive text
-* **Improved:** "Single" template from theme now properly appears in template chooser for posts
-* **Improved:** REST API now correctly returns 'default' template value when no template is assigned, fixing display issues
-
-**Bug Fixes**
-
-* **Fixed:** Standard format posts no longer incorrectly show format templates (like "Aside Format") when no template should be assigned
-* **Fixed:** Template chooser modal now correctly displays all available templates including theme's default "Single" template
-* **Fixed:** Editor now properly reflects actual database state for template assignments instead of showing cached/stale values
-
-**Technical Changes**
-
-* **Changed:** Removed `FormatSwitcherPanel` component to eliminate duplicate UI controls
-* **Changed:** Removed `PluginDocumentSettingPanel` wrapper for cleaner sidebar
-* **Changed:** "Default" template now added to all template queries for consistent availability
-* **Changed:** Added `rest_prepare_post` filter to ensure correct template values in editor
-* **Changed:** Template assignment logic now properly handles "default" template selection
-
-= 1.1.1 - 2025-12-09 =
-
-**Bug Fixes**
-
-* **Fixed:** Critical issue where format templates (Chat Format, Gallery Format, etc.) were appearing in the Template dropdown and hiding/replacing theme templates. Format templates now apply automatically via template hierarchy but don't show as selectable options in the editor. (From 1.2.0 they apply only when a theme turns them on; see 1.2.0.)
-
-= 1.1.0 - 2025-12-08 =
-
-**New Features**
-
-* **Added:** Post Format Block - Display block for showing post formats on the frontend (forked from Post Format Block by Aaron Jorbin)
-* **Added:** Post format column in Posts admin list with clickable filtering (similar to categories/tags display)
-* **Added:** Screen Options toggle for post format column visibility in admin
-* **Added:** Post format taxonomy display in all 9 format templates (categories, tags, and format shown together)
-* **Added:** Sortable post format column in admin list for easy organization
-* **Added:** Dashicons for each post format in admin column for visual identification
-
-**Improvements**
-
-* **Improved:** Template assignment system now uses slug-only format (not full theme ID) for better compatibility
-* **Improved:** All 9 format templates now display categories, tags, and post format in a horizontal flex group
-* **Improved:** Consistent spacing added before taxonomy display across all templates
-* **Improved:** Post format taxonomy now available in REST API for block editor integration
-* **Improved:** Template dropdown now correctly displays format-specific template names
-* **Improved:** Post format support now properly merges with theme's existing format support (no override)
-
-**Bug Fixes**
-
-* **Fixed:** Template assignment dropdown showing "Aside Format" for all post types
-* **Fixed:** Post format support conflicting with theme-defined formats (now merges safely)
-* **Fixed:** Duplicate post format registration from Chat Log block
-* **Fixed:** Template storage format causing UI mismatch in editor sidebar
-* **Fixed:** Plugin check errors for WordPress.org submission compliance
-
-**Code Quality**
-
-* **Removed:** All debug error_log() statements from production code
-* **Removed:** Development files, test scripts, and backup files
-* **Improved:** Variable naming to follow WordPress coding standards (all prefixed with pfbt_)
-* **Improved:** Output escaping in admin columns for security compliance
-* **Improved:** File naming (removed spaces from image filenames)
-
-**Developer**
-
-* **Added:** Comprehensive test suite with 15 validation categories
-* **Added:** PHPCS, PHPStan, and PHPUnit configuration files
-* **Added:** Security scanning (SAST) and vulnerability checking
-* **Added:** PHP compatibility checks (7.4 - 8.4)
-* **Added:** Accessibility testing infrastructure
-* **Added:** Complete testing documentation (TESTING.md, TEST-REPORT.md)
-
-= 1.0.0 - 2025-01-XX =
-
-**Initial Release**
-
-* **Added:** Format selection modal on new post creation with visual cards for all 10 post formats
-* **Added:** 10 format-specific block patterns optimized for each post type (Standard, Aside, Status, Link, Gallery, Image, Quote, Video, Audio, Chat)
-* **Added:** Locked first blocks in patterns to maintain format consistency while allowing full content freedom
-* **Added:** Automatic post format detection on save analyzing first block content structure
-* **Added:** Format Switcher sidebar panel for mid-edit format changes with content preservation options
-* **Added:** Status format 280-character validation with real-time counter and visual feedback
-* **Added:** Post format repair tool (Tools → Post Format Repair) for scanning and fixing format mismatches
-* **Added:** Integrated Chat Log block (chatlog/conversation) for conversation transcripts—no separate plugin needed
-* **Added:** Chat Log platform support: Slack, Discord, Teams, Telegram, WhatsApp, Signal with automatic detection
-* **Added:** Chat Log display styles: bubbles, IRC, transcript, timeline with full customization options
-* **Added:** Bookmark Card plugin integration for Link format with graceful fallback to standard linked paragraphs
-* **Added:** Theme-agnostic styling using CSS custom properties from theme.json for seamless integration
-* **Added:** Complete keyboard navigation for all interactive elements (modals, switcher, patterns)
-* **Added:** Screen reader support with ARIA labels, live regions, and semantic HTML structure
-* **Added:** RTL language support for international WordPress sites
-* **Added:** Complete internationalization with translation-ready strings and JavaScript translation support
-* **Added:** Developer filters: `pfbt_registered_formats`, `pfbt_detected_format`, `pfbt_pattern_content`
-* **Added:** Developer actions: `pfbt_format_detected`, `pfbt_format_repaired`, `pfbt_format_changed`
-* **Added:** Comprehensive format detection rules for gallery, image, video, audio, quote, link, chat blocks
-* **Added:** Block theme requirement validation on activation with helpful error messages
-* **Security:** All user input escaped and sanitized following WordPress security standards
-* **Performance:** JavaScript only loads in block editor, not on frontend for optimal site speed
-* **Performance:** CSS uses native custom properties, no JavaScript-generated styles for better performance
-* **Performance:** Auto-detection runs only on post save, not on every page load to prevent overhead
-* **Privacy:** No data collection, external API calls, cookies, or user tracking
+Props to [Cyrille Sanson for reporting blank pages with Twenty Twenty-Five](https://wordpress.org/support/topic/activation-leads-to-no-more-display-of-pages/) and [Peter Müller for confirming the symptom](https://wordpress.org/support/topic/activation-leads-to-no-more-display-of-pages/#post-18786996).
 
 == Upgrade Notice ==
 
@@ -609,32 +406,20 @@ Initial release of Post Formats for Block Themes. Requires WordPress 6.8+ and a 
 
 == Additional Information ==
 
-= Performance =
+### Scripts and privacy
 
-Post Formats for Block Themes is built for performance: JavaScript loads only in block editor (never on frontend), CSS uses minimal native custom properties, auto-detection runs only on save, no frontend database queries, properly enqueued versioned assets for browser caching, no external dependencies or CDN requests.
+The editor loads the controls for choosing a format. Interactive features such as Chat Log threads can also load scripts on published posts. Automatic detection runs when you first save a post without an assigned format.
 
-= Privacy =
+Chat Log saves the text in your post. Review names, messages and links before publishing. Readers, feeds and any syndication tools you use can receive the published content. [Read how Post Formats handles your data](https://courtneyr-dev.github.io/post-formats-for-block-themes/privacy-and-data/).
 
-This plugin respects user privacy: does not collect or store user data, does not make external API calls, does not set cookies, does not track users, does not share data with third parties. Format selections and post meta stored only in your WordPress database using standard functions.
+### Help and contributions
 
-= Browser Compatibility =
-
-Tested and fully functional in: Chrome 90+, Firefox 88+, Safari 14+, iOS Safari 14+, Chrome for Android 90+. Uses modern JavaScript (ES6+) with polyfills for wider compatibility.
-
-= Support =
-
-For support: check FAQ section, read format descriptions, visit [WordPress.org support forums](https://wordpress.org/support/plugin/post-formats-for-block-themes/), search existing threads, create new topic with details (WordPress version, PHP version, theme name, active plugins, issue description, reproduction steps, screenshots).
-
-For bug reports and feature requests: visit [GitHub repository](https://github.com/courtneyr-dev/post-formats-for-block-themes).
-
-= Contributing =
-
-Contributions welcome! Report bugs on GitHub, submit pull requests, translate via WordPress.org, write tutorials, answer support questions, share with others. Development: follows WordPress Coding Standards, includes comprehensive test suite (PHPUnit + Playwright), CI/CD pipeline with automated testing, accessibility tested with axe-core.
+[Search the Post Formats support forum](https://wordpress.org/support/plugin/post-formats-for-block-themes/) or [report a reproducible problem on GitHub](https://github.com/courtneyr-dev/post-formats-for-block-themes/issues). Include your WordPress version, active theme and steps that reproduce the issue. Replace real conversations with sample text.
 
 = Credits =
 
 Inspired by WordPress Twenty Thirteen theme's post format treatments. Built with WordPress Gutenberg components. Icons by Dashicons. Developed by Courtney Robertson. License: GPL v2 or later.
 
-= External Services =
+### External services
 
-This plugin does not connect to or rely on any external services. All functionality runs entirely on your WordPress installation using core WordPress APIs. The Chat Log block specifically: does NOT send conversation data to external services, does NOT make API calls, processes all transcript text locally using JavaScript, stores formatted conversations in post content only. Your conversations never leave your server.
+Chat Log parses pasted text without sending it to a chat service. A post can contain external links and embeds. Other plugins can share the post when you publish it.

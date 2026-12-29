@@ -32,6 +32,7 @@
 
 			&::placeholder {
 				color: inherit;
+				-webkit-text-fill-color: currentColor;
 				opacity: 1;
 			}
 		}

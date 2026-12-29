@@ -8,8 +8,8 @@ function textContrast( locator, pseudo = null ) {
 		const text = view.getComputedStyle( element, part );
 		const ctx = doc.createElement( 'canvas' ).getContext( '2d' );
 
-		// Paint one pixel with text and one without, over the same backgrounds.
-		ctx.fillStyle = text.color;
+		const ink = text.webkitTextFillColor || text.color;
+		ctx.fillStyle = ink;
 		ctx.fillRect( 0, 0, 1, 1 );
 		const paintLayer = ( style ) => {
 			if ( style.backgroundImage !== 'none' ) {
@@ -48,7 +48,7 @@ function textContrast( locator, pseudo = null ) {
 		const a = luminance( 0 );
 		const b = luminance( 1 );
 		return {
-			color: text.color,
+			color: ink,
 			opacity: Number( text.opacity ),
 			ratio: ( Math.max( a, b ) + 0.05 ) / ( Math.min( a, b ) + 0.05 ),
 		};
@@ -79,6 +79,7 @@ for ( const [ scheme, color, background ] of [
 				}
 				.editor-styles-wrapper textarea::placeholder {
 					color: white;
+					-webkit-text-fill-color: white;
 					opacity: 0.25;
 				}
 			`,

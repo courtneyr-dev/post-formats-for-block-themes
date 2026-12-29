@@ -42,7 +42,7 @@ Use Chat Log to publish an interview, a support example or a team conversation. 
 
 Paste a transcript from Slack, Discord, Microsoft Teams, WhatsApp, Telegram or Signal. Chat Log also accepts SubRip (SRT), WebVTT and plain text with recognizable speakers and times.
 
-Chat Log uses participants’ initials for avatars. Choose bubbles, IRC, transcript or timeline, then set the timestamp format, thread display, participant list and device frame. The block supports right-to-left text.
+Chat Log uses participants’ initials for avatars. Choose bubbles, IRC, transcript or timeline under **Display Style**, then toggle **Show Timestamps**, thread display, participant list and device frame. The block supports right-to-left text.
 
 **Automatic Format Detection**
 
@@ -79,7 +79,7 @@ Format styles use `--pfbt-*` CSS custom properties that resolve through your the
 
 ### Change a format
 
-Open **Format** in the Post sidebar (screenshot 9). If you switch from Quote to Gallery and back to Quote, the editor keeps the gallery and the first quotation. It doesn’t insert a second quotation. Preview the post to decide which blocks to keep.
+Open **Format** in the Post sidebar (screenshot 9). Starting with a new Quote post in the same editing session, switching from Quote to Gallery and back to Quote keeps the gallery and the first quotation without inserting a second quotation. Preview the post to decide which blocks to keep.
 
 ### Try a quote
 
@@ -89,8 +89,8 @@ Choose **Quote** and enter the quotation (screenshot 4). Add its source in the c
 
 1. Start a Chat post or add the **Chat Log** block to a draft.
 2. Paste the conversation. For Teams, open the downloaded `.vtt` transcript and copy its text.
-3. Check the platform. If detection picked the wrong one, select it under **Display Settings**.
-4. Choose the display style and timestamp format. Preview the post to check speakers, times and thread replies before you share it.
+3. Choose **Display Style** and toggle **Show Timestamps** under **Display Settings**.
+4. Preview the post to check speakers, times and thread replies, and correct the pasted transcript directly if a line needs cleanup before you share it.
 
 For a quick test, copy these four lines into Chat Log. You should see Sam and Jo, each with a time and a message.
 
@@ -198,7 +198,7 @@ General detection runs on the first save if you haven’t chosen a format. That 
 
 == Screenshots ==
 
-1. Choose Post Format shows the ten choices for a new post.
+1. Choose Post Format with Chat in the second row.
 2. Chat Log in the editor with a pasted conversation.
 3. The published conversation shows participants’ initials, names and timestamps.
 4. A Quote post with the quotation in the editor.

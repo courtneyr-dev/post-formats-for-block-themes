@@ -13,7 +13,7 @@ Pick a post format and start with its matching pattern in any block theme. Inclu
 
 == Description ==
 
-Choose **Chat** when you start a post (1). WordPress inserts a **Chat Log** block. Paste a conversation you have permission to share, then preview the names, initials and times (2, 3). You can try the four-line transcript under **Paste a chat** below.
+Choose **Chat** when you start a post (screenshot 1). WordPress inserts a **Chat Log** block. Paste a conversation you have permission to share, then preview the names, initials and times (screenshots 2 and 3). You can try the four-line transcript under **Paste a chat** below.
 
 You can also start with a quote, a gallery or a status update. Choose from ten post formats. Nine insert an editable pattern. Standard keeps your blocks as they are. You’ll need a block theme. On a classic theme, the plugin shows a notice and deactivates itself.
 
@@ -46,7 +46,7 @@ Chat Log uses participants’ initials for avatars. Choose bubbles, IRC, transcr
 
 **Automatic Format Detection**
 
-The first block can set the format on the first save. Gallery, Image, Video, Audio, Quote, Chat Log and Bookmark Card map to their formats. An Aside or Status paragraph needs its pattern’s class. A Pullquote doesn’t count as a Quote. The plugin keeps a format you choose yourself.
+The first block can set the format on the first save. Gallery, Image, Video, Audio, Quote and Bookmark Card map to their formats. A Pullquote doesn’t count as a Quote. Choose **Aside** or **Status** yourself for a plain paragraph. Chat Log has its own save rule. It can set Chat even if you chose another format.
 
 **Format Selection Modal**
 
@@ -54,7 +54,7 @@ When creating a new post, a visual format selection modal appears with all 10 fo
 
 **Change Format Mid-Edit**
 
-Choose **Format** in the Post sidebar. Except for Standard, the new pattern appears above the blocks you’ve written or replaces an empty starter block.
+Use **Format** in the Post sidebar. The first time you switch to a format other than Standard, its pattern goes above your existing blocks or replaces an empty starter block. Switching back to a format you already used in this editing session leaves out the duplicate pattern.
 
 **Status Format Validation**
 
@@ -79,11 +79,11 @@ Format styles use `--pfbt-*` CSS custom properties that resolve through your the
 
 ### Change a format
 
-In the **Post** sidebar, open **Format** (9). Choose Standard to leave your blocks in place. Other formats add a pattern above them. Preview the post to decide which blocks to keep.
+Open **Format** in the Post sidebar (screenshot 9). If you switch from Quote to Gallery and back to Quote, the editor keeps the gallery and the first quotation. It doesn’t insert a second quotation. Preview the post to decide which blocks to keep.
 
 ### Try a quote
 
-Choose **Quote** and enter the quotation (4). Add its source in the citation field. Preview the quotation with its source. If your theme shows the Format Badge, it can appear above the title (8).
+Choose **Quote** and enter the quotation (screenshot 4). Add its source in the citation field. Preview the quotation with its source. If your theme shows the Format Badge, it can appear above the title (screenshot 8).
 
 ### Paste a chat
 
@@ -103,12 +103,12 @@ You can collapse threaded replies. The parser skips reaction counts and reply in
 
 ### Detect a format on the first save
 
-Start a post without choosing a format. Insert a Gallery, Video or Quote block first and save the draft. Check **Format** in the sidebar. A Pullquote doesn’t trigger the Quote format. Detection runs once for each post.
+Start a post without choosing a format. Insert a Gallery, Video or Quote block first and save the draft. Check **Format** in the sidebar. A Pullquote doesn’t trigger the Quote format. General detection runs once for each post. A separate check can set Chat whenever you save a post with a Chat Log block.
 
 ### Review format assignments
 
 1. Open **Tools → Post Format Repair**. The tool scans your posts and lists suggested changes in **Detected Mismatches**.
-2. Leave **Dry run** checked to preview the changes (6). Compare each suggestion with the first block in that post.
+2. Leave **Dry run** checked to preview the changes (screenshot 6). Compare each suggestion with the first block in that post.
 3. To change a format, clear **Dry run** and choose **Apply** on that row. Use **Apply All Suggestions** only after you review the full list.
 4. Preview the updated posts. The tool saves a revision before changing each format. Your post content stays the same.
 
@@ -133,8 +133,8 @@ You’ll need WordPress 6.9 or later, PHP 8.2 or later, a block theme and JavaSc
 
 1. Open **Plugins → Add Plugin** and search for **Post Formats for Block Themes**. If you have the plugin ZIP, choose **Upload Plugin** and select it.
 2. Select **Install Now**, then **Activate**.
-3. Start a draft. Choose a format (1), add some content and preview the result.
-4. To review older posts, open **Tools → Post Format Repair**. Leave **Dry run** checked while you review the suggestions (6).
+3. Start a draft. Choose a format (screenshot 1), add some content and preview the result.
+4. To review older posts, open **Tools → Post Format Repair**. Leave **Dry run** checked while you review the suggestions (screenshot 6).
 
 == Frequently Asked Questions ==
 
@@ -184,17 +184,17 @@ Choose **Chat** and paste a transcript into the included **Chat Log** block. You
 
 Yes. If you connect [RSS Chat](https://github.com/pfefferle/wordpress-rss-chat), it shares published posts that use the WordPress **Chat** format with the rss.chat network.
 
-Check the format before publishing. If you start with a Chat Log block, automatic detection can set the Chat format when you save. If you want the transcript to stay on your site, choose another format yourself or turn off detection before the first save.
+**Before you publish a transcript**, check whether RSS Chat is connected and whether you want to share the post there. Saving a post with a Chat Log block can set the Chat format even if you chose another format or turned off automatic detection. Keep the post as a draft until you’ve checked where it will go.
 
 [Follow the RSS Chat discussion about other ways to select posts](https://github.com/pfefferle/wordpress-rss-chat/issues/6). You can download RSS Chat from GitHub.
 
 = Can I change formats after creating a post? =
 
-Yes. Open **Format** in the Post sidebar. A new pattern goes above your existing blocks unless you choose Standard, which leaves the blocks alone.
+Yes. Open **Format** in the Post sidebar. Standard leaves your blocks alone. When you switch back to a format, the editor skips a pattern it already inserted during this editing session. A Chat Log block can change the format to Chat again on save.
 
-= How does auto-detection know when NOT to change my format? =
+= When does the plugin detect a format? =
 
-Detection applies once, on a post's first save, and only when you haven't chosen a format. After that it never reclassifies the post, so a format you change later stays. It also runs on posts created programmatically, such as through Micropub or WP-CLI.
+General detection runs on the first save if you haven’t chosen a format. That includes posts you create through Micropub or WP-CLI. The Chat Log block checks the post separately on save and can change a format you chose to Chat.
 
 == Screenshots ==
 
@@ -294,7 +294,7 @@ Detection applies once, on a post's first save, and only when you haven't chosen
 * **Block styles.** Choose from 52 variations (16 image, 20 gallery and 16 quote or pullquote) behind the `image_gallery_styles` and `quote_styles` feature flags (default off). All variation colors resolve through the token contract, so palette-mapped styles follow the active theme automatically.
 * **Templates and patterns.** 20 display patterns and 18 opt-in block templates covering all nine non-standard formats, plus the Tools → Post Format Repair screen.
 * **WordPress abilities.** WordPress Abilities API integration with core, IndieWeb (microformats2, POSSE, webmention), and AI format-suggestion abilities, all behind feature flags.
-* **Automatic detection.** The first save sets a format from the content. It leaves your manual choice in place.
+* **Automatic detection.** General detection checks the first block on the first save when you haven’t picked a format.
 * **Requirements.** Requires WordPress 6.9 or newer. Tested up to 7.0.
 * **Template selection.** Template registration no longer leaks single-post markup onto the homepage, pages, or archives on heavily-themed sites.
 * **Theme settings.** The `theme.json` merging is additive. The active theme's palette, gradients, and templates are preserved.
@@ -324,15 +324,16 @@ Detection applies once, on a post's first save, and only when you haven't chosen
 
 ### 1.1.0 (December 8, 2025)
 
-* **Post Format block.** The display block builds on [Aaron Jorbin’s Post Format Block](https://wordpress.org/plugins/post-format-block/). All nine format templates display categories, tags and the format.
-* **Posts list.** Sort and filter posts by format. The new column uses an icon for each format. You can hide the column in Screen Options.
-* **Theme support.** The plugin combines its formats with the theme’s choices and avoids registering Chat twice. Saving template slugs keeps the selected name in sync with the editor.
+* **Post Format block.** The display block builds on [Aaron Jorbin’s Post Format Block](https://wordpress.org/plugins/post-format-block/). All nine format templates group categories, tags and the format in a row with consistent spacing.
+* **Posts list.** Sort posts by format or select an icon to filter the list. Each format has its own Dashicon. You can hide the column in Screen Options.
+* **Theme support.** The plugin combines its formats with the theme’s choices and avoids registering Chat twice. Saving a template by its slug keeps the editor in sync. The template menu shows the correct name instead of labeling every choice “Aside Format.”
 * **REST API.** The block editor can read the post format taxonomy.
-* **Packaging and tests.** Removed debug logging and development files, escaped the admin columns and corrected Plugin Check findings. Added PHP compatibility checks, accessibility tests and setup instructions for PHPCS, PHPStan and PHPUnit.
+* **Developer tests.** The suite covers 15 validation categories. This release adds static security scans, dependency checks, PHP compatibility checks from 7.4 to 8.4 and accessibility testing tools. It includes PHPCS, PHPStan and PHPUnit configuration, plus `TESTING.md` and `TEST-REPORT.md`.
+* **Directory checks.** The build excludes development files, test scripts and backups. This release removes debug logging, escapes admin column output, prefixes variables with `pfbt_`, removes spaces from image filenames and corrects Plugin Check errors.
 
 ### 1.0.0
 
-* **Ten post formats.** Choose a format when you start a post. Each choice opens a matching pattern. The plugin checks for a block theme during activation.
+* **Ten post formats.** Choose a format when you start a post. Nine choices start with a pattern. Standard leaves the post as it is. The plugin checks for a block theme during activation.
 * **Detection and repair.** Automatic detection checks the first block on save. Tools → Post Format Repair helps you review existing posts.
 * **Status posts.** A counter tracks the 280-character limit.
 * **Chat Log.** Paste conversations from Slack, Discord, Teams, Telegram, WhatsApp or Signal. Display them as bubbles, IRC, a transcript or a timeline.

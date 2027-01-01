@@ -28,6 +28,8 @@ The docs site builds from [`docs/`](docs/) with Astro Starlight — see [docs/MA
 
 ---
 
+[Why I built Post Formats for Block Themes](https://courtneyr.dev/2025/12/03/post-formats-for-block-themes/) tells the story of my first WordPress plugin in 11 years.
+
 ## Download
 
 ### From WordPress.org (Recommended)
